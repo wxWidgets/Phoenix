@@ -35,27 +35,6 @@ def run():
     # Tweak the parsed meta objects in the module object as needed for
     # customizing the generated code and docstrings.
 
-    # DrawTitleBarBitmap is not implemented on wxGTK (not even an
-    # empty stub) so we need to graft it into the classes in a way
-    # that is compilable on all platforms.
-    def _addDrawTitleBarBitmap(c, isPureVirtual, doc):
-        method = c.findItem('DrawTitleBarBitmap')
-        if method:
-            method.ignore()
-        c.addCppMethod('void', 'DrawTitleBarBitmap',
-            '(wxWindow* win, wxDC& dc, const wxRect& rect, wxTitleBarButton button, int flags = 0)',
-            doc=doc,
-            isVirtual=True,
-            isPureVirtual=isPureVirtual,
-            body="""\
-                #ifdef wxHAS_DRAW_TITLE_BAR_BITMAP
-                    self->DrawTitleBarBitmap(win, *dc, *rect, button, flags);
-                #else
-                    wxPyRaiseNotImplemented();
-                #endif
-                """)
-
-
     c = module.find('wxRendererNative')
     assert isinstance(c, etgtools.ClassDef)
     c.addPrivateCopyCtor()
@@ -65,14 +44,28 @@ def run():
     c.find('GetDefault').mustHaveApp()
     c.find('Set').mustHaveApp()
 
-    draw_tb_bmp_doc = c.find('DrawTitleBarBitmap').briefDoc
-    _addDrawTitleBarBitmap(c, True, draw_tb_bmp_doc)
+    # DrawTitleBarBitmap is not implemented on wxGTK (not even an empty stub),
+    # so graft it in a way that compiles on all platforms. It can't be virtual
+    # here, as sip would then override it in the wrapper classes of the derived
+    # classes, which fails to compile where it doesn't exist. This still calls
+    # the C++ method virtually, so it works for all the native renderers.
+    m = c.find('DrawTitleBarBitmap')
+    m.ignore()
+    c.addCppMethod('void', 'DrawTitleBarBitmap',
+        '(wxWindow* win, wxDC& dc, const wxRect& rect, wxTitleBarButton button, int flags = 0)',
+        doc=m.briefDoc,
+        body="""\
+            #ifdef wxHAS_DRAW_TITLE_BAR_BITMAP
+                self->DrawTitleBarBitmap(win, *dc, *rect, button, flags);
+            #else
+                wxPyRaiseNotImplemented();
+            #endif
+            """)
 
 
     c = module.find('wxDelegateRendererNative')
     c.mustHaveApp()
     c.addPrivateCopyCtor()
-    _addDrawTitleBarBitmap(c, False, draw_tb_bmp_doc)
 
     c = module.find('wxSplitterRenderParams')
     c.addPrivateAssignOp()

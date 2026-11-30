@@ -37,6 +37,16 @@ class htmlcell_Tests(wtc.WidgetTestCase):
         c = wx.html.HtmlCell()
         c.FindCellByPos
 
+    def test_htmlcellAbsPosAndRoot(self):
+        root = wx.html.HtmlContainerCell(None)
+        cell = wx.html.HtmlColourCell(wx.BLACK)
+        root.InsertCell(cell)
+        root.SetPos(10, 20)
+        cell.SetPos(3, 4)
+        assert cell.GetAbsPos() == (13, 24)
+        assert cell.GetAbsPos(root) == (3, 4)
+        assert cell.GetRootCell() is root
+
 
 #---------------------------------------------------------------------------
 

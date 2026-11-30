@@ -14,17 +14,13 @@ import shutil
 import subprocess
 import sys
 
-from buildtools.config import msg, phoenixDir, writeIfChanged
+from buildtools.config import msg, phoenixDir
 
 isWindows = sys.platform.startswith('win')
 isDarwin = sys.platform == 'darwin'
 
 # Ninja Multi-Config needs 3.17 and CMAKE_MSVC_DEBUG_INFORMATION_FORMAT 3.25.
 MIN_CMAKE_VERSION = (3, 25)
-
-# The settings marked as "wx < 3.4" below work around problems fixed by
-# https://github.com/wxWidgets/wxWidgets/pull/27404 and can be removed once
-# ext/wxWidgets is at 3.4.0 or later.
 
 
 def _fail(text):
@@ -71,39 +67,8 @@ def findNinja():
     return ninja
 
 
-def getWxVersion(wxDir):
-    text = open(os.path.join(wxDir, 'include', 'wx', 'version.h')).read()
-    def _get(name):
-        return int(re.search(r'#define\s+%s\s+(\d+)' % name, text).group(1))
-    return _get('wxMAJOR_VERSION'), _get('wxMINOR_VERSION')
-
-
-def _wxCMakeHas(wxDir, filename, text):
-    path = os.path.join(wxDir, 'build', 'cmake', filename)
-    return text in open(path).read()
-
-
-def _needsVersionScript(wxDir):
-    # wx < 3.4: the symbols get no version, unlike with configure.
-    return (not isWindows and not isDarwin and
-            not _wxCMakeHas(wxDir, 'init.cmake', 'version-script'))
-
-
-def _writeVersionScript(wxDir, buildDir):
-    """
-    Write the version script that configure uses to give all the symbols the
-    WXU_x.y version.
-    """
-    major, minor = getWxVersion(wxDir)
-    text = open(os.path.join(wxDir, 'version-script.in')).read()
-    text = text.replace('@WX_VERSION_TAG@', 'WXU_%d.%d' % (major, minor))
-    # The libraries are relinked when this file is newer than them.
-    writeIfChanged(os.path.join(buildDir, 'version-script'), text)
-
-
-def getSettings(wxDir, buildDir, debug=False, gtk2=False, mswArch=None,
-                cairoRoot=None, noMSEdge=False, rpathOrigin=False,
-                macArch=None, prefix=None):
+def getSettings(debug=False, gtk2=False, cairoRoot=None, noMSEdge=False,
+                rpathOrigin=False, macArch=None, prefix=None):
     """
     Return the CMake cache values for the wxWidgets build wxPython needs. The
     wxUSE_ values set to ON or OFF here are also checked in the generated
@@ -126,10 +91,6 @@ def getSettings(wxDir, buildDir, debug=False, gtk2=False, mswArch=None,
         'wxUSE_OPENGL':             'ON',
         'wxUSE_SOUND':              'ON',
         'wxUSE_UIACTIONSIMULATOR':  'ON',
-
-        # wx < 3.4: the in-place wx-config refers to lib64 instead of lib on
-        # some systems.
-        'CMAKE_INSTALL_LIBDIR':     'lib',
     }
     if prefix:
         settings['CMAKE_INSTALL_PREFIX'] = os.path.abspath(prefix)
@@ -141,9 +102,6 @@ def getSettings(wxDir, buildDir, debug=False, gtk2=False, mswArch=None,
             'CMAKE_CONFIGURATION_TYPES':    'Debug;Release',
             # Keep the debug info in the release DLLs' PDB files
             'CMAKE_MSVC_DEBUG_INFORMATION_FORMAT': 'ProgramDatabase',
-            # wx < 3.4: release builds are linked with /DEBUG, which turns
-            # these off by default.
-            'CMAKE_SHARED_LINKER_FLAGS_RELEASE': '/INCREMENTAL:NO /OPT:REF /OPT:ICF',
             # No "_custom" at the end of the DLL names
             'wxBUILD_VENDOR':               '',
 
@@ -158,16 +116,9 @@ def getSettings(wxDir, buildDir, debug=False, gtk2=False, mswArch=None,
             'wxUSE_WINRT':                  'OFF',
             'wxUSE_WINSOCK2':               'ON',
         })
-        if mswArch == 'arm64':
-            # wx < 3.4: ARM64 is only detected with Visual Studio generators.
-            settings['CMAKE_VS_PLATFORM_NAME'] = 'ARM64'
         settings['wxUSE_CAIRO'] = 'ON' if cairoRoot else 'OFF'
         if cairoRoot:
             settings['CAIRO_INCLUDE_DIRS'] = os.path.join(cairoRoot, 'include', 'cairo')
-            # wx < 3.4: cairo is loaded at run time, so only its headers are
-            # needed, but FindCairo also wants a library.
-            settings['CAIRO_LIBRARIES'] = os.path.join(cairoRoot, mswArch or 'x86',
-                                                       'bin', 'libcairo-2.dll')
         return settings
 
     # Use the same optimization as configure --enable-optimise, without the
@@ -194,13 +145,8 @@ def getSettings(wxDir, buildDir, debug=False, gtk2=False, mswArch=None,
             'wxBUILD_TOOLKIT':      'gtk2' if gtk2 else 'gtk3',
             'wxUSE_LIBMSPACK':      'OFF',
             'wxUSE_LIBSDL':         'ON',
-            # wx < 3.4: not on by default.
             'wxUSE_PRIVATE_FONTS':  'ON',
         })
-        # wx < 3.4: libGLU is linked to the GL library without being used.
-        ldflags += ' -Wl,--as-needed'
-        if _needsVersionScript(wxDir):
-            ldflags += ' -Wl,--version-script,' + os.path.join(buildDir, 'version-script')
         rpath = '$ORIGIN'
     settings['CMAKE_BUILD_WITH_INSTALL_RPATH'] = 'ON' if rpathOrigin else 'OFF'
     settings['CMAKE_INSTALL_RPATH'] = rpath if rpathOrigin else ''
@@ -278,8 +224,6 @@ def configure(wxDir, buildDir, settings, extraArgs=(), fresh=False):
     ninja = findNinja()
     removeOtherBuild(buildDir, 'config.status', 'configure')
     os.makedirs(buildDir, exist_ok=True)
-    if _needsVersionScript(wxDir):
-        _writeVersionScript(wxDir, buildDir)
 
     generator = 'Ninja Multi-Config' if isWindows else 'Ninja'
     cmd = [cmake, '-S', wxDir, '-B', buildDir, '-G', generator,

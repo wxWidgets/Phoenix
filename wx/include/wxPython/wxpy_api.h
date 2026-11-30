@@ -38,6 +38,11 @@
     #pragma warning(disable:4190)
 #endif
 
+// Python's pyconfig.h defines this as empty on Windows, while the setup.h made
+// by wx's CMake build defines it as 1, giving a redefinition warning in every
+// file. wx uses it only in its own sources.
+#undef HAVE_FTIME
+
 #include <wx/wx.h>
 
 //--------------------------------------------------------------------------
