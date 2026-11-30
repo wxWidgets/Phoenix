@@ -136,6 +136,10 @@ def run():
     m1.find('descent').out = True
     m1.find('externalLeading').out = True
 
+    c.find('GetViewStartPixels').findOverload('()').ignore()
+    c.find('GetViewStartPixels.x').out = True
+    c.find('GetViewStartPixels.y').out = True
+
     c.find('GetHandle').type = 'wxUIntPtr*'
     c.find('GetHandle').detailedDoc = [
         """The returned value differs from the C++ version of GetHandle when \
@@ -377,6 +381,7 @@ def run():
     c.addProperty('ToolTip GetToolTip SetToolTip')
     c.addProperty('UpdateClientRect GetUpdateClientRect')
     c.addProperty('UpdateRegion GetUpdateRegion')
+    c.addProperty('ViewStartPixels GetViewStartPixels')
     c.addProperty('Validator GetValidator SetValidator')
     c.addProperty('VirtualSize GetVirtualSize SetVirtualSize')
     c.addProperty('WindowStyle GetWindowStyle SetWindowStyle')

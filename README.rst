@@ -138,7 +138,7 @@ details. However be aware that doing so will require a wxWidgets that is
 unreleased preview snapshots. In other words, the wxWidgets build should use
 code from the wxWidgets source repository within a few days of when the
 Phoenix code was checked out. Currently the master branch of Phoenix is
-tracking the master branch of wxWidgets. Also note that even when using an
+tracking the 3.4 branch of wxWidgets. Also note that even when using an
 external copy of wxWidgets with ``--use_syswx`` option, you still need the
 contents of ``ext/nanosvg`` submodule for the build to succeed, so you will
 still need to run at least::
