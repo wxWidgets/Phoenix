@@ -1710,10 +1710,8 @@ def buildWxWithCMake(options):
     # dynamic linker to look for the wx libraries in the same folder as the
     # loading binary, which is where they will be in the wxPython package.
     rpathOrigin = not isWindows and not options.no_magic
-    settings = wxcmake.getSettings(wxDir(), BUILD_DIR,
-                                   debug=options.debug,
+    settings = wxcmake.getSettings(debug=options.debug,
                                    gtk2=options.gtk2,
-                                   mswArch=MSVC_ARCH,
                                    cairoRoot=cairoRoot,
                                    noMSEdge=options.no_msedge,
                                    rpathOrigin=rpathOrigin,
