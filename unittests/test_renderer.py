@@ -19,6 +19,17 @@ class renderer_Tests(wtc.WidgetTestCase):
     def test_renderer3(self):
         hbp = wx.HeaderButtonParams()
 
+    def test_rendererDrawTitleBarBitmap(self):
+        bmp = wx.Bitmap(16, 16)
+        dc = wx.MemoryDC(bmp)
+        r = wx.RendererNative.Get()
+        try:
+            r.DrawTitleBarBitmap(self.frame, dc, wx.Rect(0, 0, 16, 16),
+                                 wx.TITLEBAR_BUTTON_CLOSE)
+        except NotImplementedError:
+            assert wx.Platform not in ('__WXMSW__', '__WXMAC__')
+        dc.SelectObject(wx.NullBitmap)
+
 
 #---------------------------------------------------------------------------
 

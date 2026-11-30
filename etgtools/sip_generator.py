@@ -529,6 +529,11 @@ from .%s import *
 
         for item in public:
             self.dispatchClassItem(klass, item, stream, indent2)
+            # Code like addPrivateCopyCtor's switches the access, which would
+            # otherwise also apply to all the items generated after it.
+            if isinstance(item, extractors.WigCode) and not item.ignored and \
+                    re.search(r'^\s*(private|protected)\s*:', item.code, re.MULTILINE):
+                stream.write('%spublic:\n' % indent)
 
         if protected and [i for i in protected if not i.ignored]:
             stream.write('\nprotected:\n')
