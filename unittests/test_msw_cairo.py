@@ -1,5 +1,7 @@
 import ctypes
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 import wx
@@ -100,6 +102,39 @@ class msw_cairo_Tests(unittest.TestCase):
                 data = f.read()
         self.assertTrue(data.startswith(b'%PDF-'))
         self.assertIn(b'%%EOF', data[-32:])
+
+    # In a new process, as loading the DLL in this one, like setUpClass does,
+    # would hide the problem. Without the wx folder on its PATH, too, which
+    # importing wx.html2 (e.g. in test_webview) adds, and which would also
+    # hide the problem.
+    def test_mswCairoRendererLoadsBundledDll(self):
+        code = """\
+import ctypes, wx
+k = ctypes.windll.kernel32
+k.GetModuleHandleW.restype = ctypes.c_void_p
+app = wx.App()
+assert not k.GetModuleHandleW('libcairo-2.dll'), 'already loaded'
+r = wx.GraphicsRenderer.GetCairoRenderer()
+print(r.GetVersion())
+print(r.CreateContextFromImage(wx.Image(8, 8)) is not None)
+buf = ctypes.create_unicode_buffer(32768)
+k.GetModuleFileNameW(ctypes.c_void_p(k.GetModuleHandleW('libcairo-2.dll')), buf, 32768)
+print(buf.value)
+"""
+        wxDir = os.path.dirname(os.path.abspath(wx.__file__))
+        env = dict(os.environ)
+        env['PATH'] = os.pathsep.join(
+            p for p in env.get('PATH', '').split(os.pathsep)
+            if os.path.normcase(os.path.abspath(p)) != os.path.normcase(wxDir))
+        result = subprocess.run([sys.executable, '-c', code],
+                                cwd=os.path.dirname(wxDir), env=env,
+                                capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual(lines[1], 'True', result.stdout)
+        self.assertEqual(os.path.normcase(lines[2]),
+                         os.path.normcase(os.path.join(wxDir, 'libcairo-2.dll')),
+                         result.stdout)
 
 #---------------------------------------------------------------------------
 

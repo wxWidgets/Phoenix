@@ -266,6 +266,45 @@ def run():
             #endif
             """)
 
+    # On MSW wx loads libcairo-2.dll by its bare name, which only finds the
+    # copy bundled in the wx package folder if that folder is on the PATH. So
+    # load that copy first, while wx still hasn't tried to load cairo.
+    c.addCppCode("""\
+        #if defined(__WXMSW__) && wxUSE_CAIRO
+        #include <wx/msw/wrapwin.h>
+
+        static void wxPyLoadBundledCairo()
+        {
+            static bool s_done = false;
+            if ( s_done )
+                return;
+            s_done = true;
+
+            HMODULE hmod;
+            if ( !::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                       GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                       (LPCWSTR)&s_done, &hmod) )
+                return;
+            wchar_t path[MAX_PATH];
+            DWORD len = ::GetModuleFileNameW(hmod, path, MAX_PATH);
+            if ( len == 0 || len == MAX_PATH )
+                return;
+            wxString dll = wxString(path, len).BeforeLast('\\\\') + "\\\\libcairo-2.dll";
+            ::LoadLibraryExW(dll.wc_str(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+        }
+        #endif
+        """)
+    m = c.find('GetCairoRenderer')
+    m.ignore()
+    c.addCppMethod('wxGraphicsRenderer*', 'GetCairoRenderer', '()', isStatic=True,
+        doc=m.briefDoc,
+        body="""\
+            #if defined(__WXMSW__) && wxUSE_CAIRO
+                wxPyLoadBundledCairo();
+            #endif
+            return wxGraphicsRenderer::GetCairoRenderer();
+            """)
+
     #---------------------------------------------
     c = module.find('wxGraphicsMatrix')
     tools.removeVirtuals(c)
