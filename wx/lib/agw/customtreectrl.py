@@ -3517,6 +3517,8 @@ class CustomTreeCtrl(wx.ScrolledWindow):
         :param `item`: an instance of :class:`GenericTreeItem`.
 
         :return: ``True`` if the item is in a 'checked' state, ``False`` otherwise.
+         For a 3-state checkbox item, this returns the same value as
+         :meth:`~CustomTreeCtrl.GetItem3StateValue`, which may be ``wx.CHK_UNDETERMINED``.
 
         :note: This method is meaningful only for checkbox-like and radiobutton-like items.
         """
@@ -3679,12 +3681,16 @@ class CustomTreeCtrl(wx.ScrolledWindow):
 
         self.RefreshLine(item)
 
-        if self.HasAGWFlag(TR_AUTO_CHECK_CHILD):
-            ischeck = self.IsItemChecked(item)
-            self.AutoCheckChild(item, ischeck)
+        # A 3-state item in the undetermined state says nothing about what
+        # its children or parent should be, so it isn't propagated.
+        state = self.IsItemChecked(item)
+        propagate = state != wx.CHK_UNDETERMINED
+
+        if propagate and self.HasAGWFlag(TR_AUTO_CHECK_CHILD):
+            self.AutoCheckChild(item, bool(state))
         if self.HasAGWFlag(TR_AUTO_CHECK_PARENT):
-            ischeck = self.IsItemChecked(item)
-            self.AutoCheckParent(item, ischeck)
+            if propagate:
+                self.AutoCheckParent(item, bool(state))
         elif self.HasAGWFlag(TR_AUTO_TOGGLE_CHILD):
             self.AutoToggleChild(item)
 
