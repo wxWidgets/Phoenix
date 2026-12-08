@@ -91,6 +91,28 @@ class lib_agw_customtreectrl_Tests(wtc.WidgetTestCase):
         self.assertTrue(not tree.IsItemChecked(c1))
         self.assertTrue(tree.IsItemChecked(c2))
 
+    def test_lib_agw_customtreectrlAutoCheck3State(self):
+        # https://github.com/wxWidgets/Phoenix/issues/3047
+        style = CT.TR_DEFAULT_STYLE | CT.TR_AUTO_CHECK_CHILD | CT.TR_AUTO_CHECK_PARENT
+        tree = CT.CustomTreeCtrl(self.frame, agwStyle=style)
+        root = tree.AddRoot('root item', ct_type=1)
+        tree.SetItem3State(root, True)
+        children = [tree.AppendItem(root, f'c{i}', ct_type=1) for i in range(3)]
+
+        tree.CheckItem(root, wx.CHK_CHECKED)
+        self.assertEqual([tree.IsItemChecked(c) for c in children], [True] * 3)
+
+        tree.CheckItem(root, wx.CHK_UNDETERMINED)
+        self.assertEqual(tree.GetItem3StateValue(root), wx.CHK_UNDETERMINED)
+        self.assertEqual([tree.IsItemChecked(c) for c in children], [True] * 3)
+
+        tree.CheckItem(root, wx.CHK_UNCHECKED)
+        self.assertEqual([tree.IsItemChecked(c) for c in children], [False] * 3)
+
+        for c in children:
+            tree.CheckItem(c, True)
+        self.assertEqual(tree.GetItem3StateValue(root), wx.CHK_CHECKED)
+
     def test_lib_agw_customtreectrlSetWindow(self):
         tree = CT.CustomTreeCtrl(self.frame, agwStyle=CT.TR_DEFAULT_STYLE|CT.TR_HAS_VARIABLE_ROW_HEIGHT)
         root = tree.AddRoot('root item')
