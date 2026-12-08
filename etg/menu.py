@@ -23,6 +23,46 @@ ITEMS  = [ 'wxMenu', 'wxMenuBar' ]
 
 #---------------------------------------------------------------------------
 
+def menuItemCode(func, name):
+    """
+    Code for a wxMenu method that adds an item, where name is the method that
+    takes a wxMenuItem*.
+    """
+    params = {p.name: p for p in func.items}
+    pos = 'pos, ' if 'pos' in params else ''
+    if 'menuItem' in params:
+        return tools.cppOwnedArgCode(func, 'menuItem', f'sipCpp->{name}({pos}menuItem)')
+
+    def param(*names, default):
+        for n in names:
+            if n in params:
+                return n
+        return default
+
+    if func.name.endswith('Separator'):
+        itemId = ('i', 'wxID_SEPARATOR')
+    else:
+        itemId = param('id', default=('i', 'wxID_ANY'))
+    kind = 'wxITEM_NORMAL'
+    if func.name.endswith('CheckItem'):
+        kind = 'wxITEM_CHECK'
+    elif func.name.endswith('RadioItem'):
+        kind = 'wxITEM_RADIO'
+    elif 'kind' in params:
+        kind = 'kind'
+    # The args for wxMenuItem(parentMenu, id, text, helpString, kind, subMenu)
+    ctorArgs = [
+        ('D', 'sipCpp, sipType_wxMenu, NULL'),
+        itemId,
+        param('item', 'text', default=('s', '""')),
+        param('helpString', 'help', default=('s', '""')),
+        ('F', f'{kind}, sipType_wxItemKind'),
+        param('subMenu', 'submenu', default=('D', 'NULL, sipType_wxMenu, NULL')),
+    ]
+    return tools.cppOwnedItemCode(func, 'wxMenuItem', ctorArgs,
+                                  f'sipCpp->{name}({pos}newItem)')
+
+
 def run():
     # Parse the XML file(s) building a collection of Extractor objects
     module = etgtools.ModuleDef(PACKAGE, MODULE, NAME, DOCSTRING)
@@ -55,6 +95,14 @@ def run():
     addTransferAnnotations(c, 'subMenu')
     c.find('AppendSubMenu.submenu').transfer = True
     c.find('Insert.submenu').transfer = True
+
+    # Have the items created through wx.MenuItem rather than by wx, see
+    # src/cppowned_ex.cpp
+    for name in ['Append', 'Insert', 'Prepend']:
+        for func in c.findAll(name) + c.findAll(name + 'CheckItem') + \
+                    c.findAll(name + 'RadioItem') + c.findAll(name + 'Separator') + \
+                    c.findAll(name + 'SubMenu'):
+            func.setCppCode_sip(menuItemCode(func, name))
 
     # We only need one of these overloads, the non-const/const is not enough
     # to distinguish a unique Python signature.

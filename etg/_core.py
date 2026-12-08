@@ -251,7 +251,8 @@ INCLUDES = [  # base and core stuff
 ETGFILES = ['etg/%s.py' % NAME] + tools.getEtgFiles(INCLUDES)
 DEPENDS = tools.getNonEtgFiles(INCLUDES)
 OTHERDEPS = [ 'src/core_ex.py',
-              'src/core_ex.cpp' ]
+              'src/core_ex.cpp',
+              'src/cppowned_ex.cpp' ]
 
 
 #---------------------------------------------------------------------------
@@ -267,6 +268,8 @@ def run():
     # customizing the generated code and docstrings.
 
     module.addHeaderCode('#include <wxPython/wxpy_api.h>')
+    module.addHeaderCode('void* wxPyCreateCppOwned(const sipTypeDef* td, PyObject* ctorArgs);')
+    module.addHeaderCode('void wxPyTransferToCppOwner(PyObject* wrapper, PyObject* owner, bool accepted);')
 
     module.addInclude(INCLUDES)
     module.includePyCode('src/core_ex.py', order=10)
@@ -483,6 +486,7 @@ def run():
         """)
     # Here is the function it calls
     module.includeCppCode('src/core_ex.cpp')
+    module.includeCppCode('src/cppowned_ex.cpp')
     module.addItem(etgtools.WigCode("void _wxPyCleanup();"))
 
 

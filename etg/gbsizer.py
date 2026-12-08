@@ -156,15 +156,29 @@ def run():
         if func.findItem('userData'):
             func.find('userData').transfer = True
             func.find('userData').type = 'wxPyUserData*'
-        if func.findItem('item'):
-            func.find('item').transfer = True
 
-    c.addCppMethod('wxSizerItem*', 'Add',
-                   '(const wxSize& size, const wxGBPosition& pos, '
-                     'const wxGBSpan& span = wxDefaultSpan, int flag = 0, '
-                     'int border = 0, wxObject* userData /Transfer/ = NULL)',
-        doc="Add a spacer using a :class:`Size` object.",
-        body="return self->Add(size->x, size->y, *pos, *span, flag, border, userData);")
+    P = etgtools.ParamDef
+    m = etgtools.MethodDef(type='wxSizerItem*', name='Add', klass=c,
+        items=[P(type='const wxSize&', name='size'),
+               P(type='const wxGBPosition&', name='pos'),
+               P(type='const wxGBSpan&', name='span', default='wxDefaultSpan'),
+               P(type='int', name='flag', default='0'),
+               P(type='int', name='border', default='0'),
+               P(type='wxPyUserData*', name='userData', default='NULL', transfer=True)],
+        briefDoc="Add a spacer using a :class:`Size` object.")
+    c.find('Add').overloads.append(m)
+
+    # Have the items created through wx.GBSizerItem rather than by wx, see
+    # src/cppowned_ex.cpp
+    for func in c.findAll('Add'):
+        if any(p.name == 'item' for p in func.items):
+            func.setCppCode_sip(tools.cppOwnedArgCode(func, 'item', 'sipCpp->Add(item)'))
+            continue
+        ctorArgs = [p.name for p in func.items if p.name != 'userData']
+        if ctorArgs[0] == 'size':
+            ctorArgs[0] = ('ii', 'size->x, size->y')
+        func.setCppCode_sip(tools.cppOwnedItemCode(
+            func, 'wxGBSizerItem', ctorArgs, 'sipCpp->Add(newItem)', userData=True))
 
 
     c.addPyCode(

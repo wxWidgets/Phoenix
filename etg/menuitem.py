@@ -35,6 +35,9 @@ def run():
     assert isinstance(c, etgtools.ClassDef)
     c.addPrivateCopyCtor()
     tools.removeVirtuals(c)
+    # So that SIP's derived class is notified when wx deletes the item, see
+    # src/cppowned_ex.cpp
+    c.find('~wxMenuItem').isVirtual = True
 
     c.find('wxMenuItem.subMenu').transfer = True
     c.find('SetSubMenu.menu').transfer = True
