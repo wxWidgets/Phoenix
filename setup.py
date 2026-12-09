@@ -175,7 +175,12 @@ class wx_build_py(orig_build_py):
         if os.path.islink(infile):
             if os.path.isdir(outfile):
                 outfile = os.path.join(outfile, os.path.basename(infile))
-            if not self.dry_run and not os.path.exists(outfile):
+            if not self.dry_run:
+                # A previous build's _cleanup_symlinks may have replaced the
+                # link with the library itself, which would then be in the
+                # wheel twice.
+                if os.path.lexists(outfile):
+                    os.unlink(outfile)
                 os.symlink(os.readlink(infile), outfile)
             return (outfile, True)
         return super().copy_file(infile, outfile, preserve_mode,
