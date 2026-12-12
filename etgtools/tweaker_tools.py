@@ -810,6 +810,86 @@ def removeVirtuals(klass):
             item.isVirtual = item.isPureVirtual = False
 
 
+def _sipBuildResultArg(param):
+    """
+    Return the sipBuildResult format and arguments that pass a %MethodCode
+    parameter on to Python.
+    """
+    if param.type == 'int':
+        return 'i', param.name
+    typeName = param.type.replace('const ', '').strip(' &*')
+    if param.type.endswith('*'):
+        return 'D', f'{param.name}, sipType_{typeName}, NULL'
+    if param.type.startswith('const ') and param.type.endswith('&'):
+        return 'D', f'const_cast<{typeName}*>({param.name}), sipType_{typeName}, NULL'
+    raise extractors.ExtractorError(
+        f'No sipBuildResult format for {param.type} {param.name}')
+
+
+def cppOwnedItemCode(method, itemType, ctorArgs, call, userData=False, init=''):
+    """
+    Return %MethodCode for a method that would otherwise have wx create an
+    itemType object internally, which leaves a Python wrapper that SIP never
+    invalidates when wx deletes the object (see src/cppowned_ex.cpp.) Here
+    the object is created through its Python class with ctorArgs, and then
+    call, a C++ expression using it as newItem, hands it over to wx.
+
+    ctorArgs items are either names of the method's parameters or (format,
+    arguments) pairs for sipBuildResult. If userData is True the method's
+    userData parameter is given to the new object afterwards with
+    SetUserData(), or userData can be a (parameter, setter) pair. init is C++
+    code run on newItem before call.
+    """
+    if userData is True:
+        userData = ('userData', 'SetUserData')
+    params = {p.name: p for p in method.items}
+    fmt, args = '', ''
+    for arg in ctorArgs:
+        f, a = _sipBuildResultArg(params[arg]) if isinstance(arg, str) else arg
+        fmt += f
+        args += ', ' + a
+    lines = [
+        f'{itemType}* newItem = reinterpret_cast<{itemType}*>(wxPyCreateCppOwned(',
+        f'    sipType_{itemType}, sipBuildResult(NULL, "({fmt})"{args})));',
+        'if (newItem) {',
+    ]
+    if userData:
+        lines.append(f'    newItem->{userData[1]}({userData[0]});')
+    lines += ['    ' + line for line in init.splitlines()]
+    lines += [
+        '    Py_BEGIN_ALLOW_THREADS',
+        f'    sipRes = {call};',
+        '    Py_END_ALLOW_THREADS',
+        '    if (!sipRes)',
+        '        delete newItem;',
+        '}',
+    ]
+    if userData:
+        lines.append(f'else delete {userData[0]};')
+    lines.append('if (PyErr_Occurred()) sipIsErr = 1;')
+    return '\n'.join(lines) + '\n'
+
+
+def cppOwnedArgCode(method, argName, call):
+    """
+    Return %MethodCode for a method that takes ownership of its argName
+    parameter, an object that wx may delete later. Use it instead of a
+    /Transfer/ annotation so that the wrapper of an object created from Python
+    stays valid until wx deletes it (see src/cppowned_ex.cpp.)
+    """
+    param = [p for p in method.items if p.name == argName][0]
+    param.transfer = False
+    typeName = param.type.strip(' *')
+    return textwrap.dedent(f"""\
+        PyObject* wrapper = sipConvertFromType({argName}, sipType_{typeName}, NULL);
+        Py_BEGIN_ALLOW_THREADS
+        sipRes = {call};
+        Py_END_ALLOW_THREADS
+        wxPyTransferToCppOwner(wrapper, sipSelf, sipRes);
+        if (PyErr_Occurred()) sipIsErr = 1;
+        """)
+
+
 def addWindowVirtuals(klass):
     """
     Either turn the virtual flag back on or add a declaration for the subset of

@@ -35,6 +35,31 @@ ITEMS  = [
 
 #---------------------------------------------------------------------------
 
+def _hasParam(func, name):
+    return any(p.name == name for p in func.items)
+
+def _itemCall(func, item='newItem'):
+    # The overload taking a wxSizerItem* that a method's item is passed to
+    name = func.name.replace('StretchSpacer', '').replace('Spacer', '')
+    index = 'index, ' if _hasParam(func, 'index') else ''
+    return f'sipCpp->{name}({index}{item})'
+
+def newSizerItemCode(func, ctorArgs=None):
+    if ctorArgs is None:
+        ctorArgs = [p.name for p in func.items if p.name not in ['index', 'userData']]
+    return tools.cppOwnedItemCode(func, 'wxSizerItem', ctorArgs, _itemCall(func),
+                                  userData=_hasParam(func, 'userData'))
+
+def addSpacerCode(func):
+    # AddSpacer() is virtual, and wxBoxSizer's version only uses the size in
+    # the sizer's orientation
+    return dedent("""\
+        int w = size, h = size;
+        if (wxBoxSizer* box = dynamic_cast<wxBoxSizer*>(sipCpp))
+            (box->IsVertical() ? w : h) = 0;
+        """) + newSizerItemCode(func, [('ii', 'w, h')])
+
+
 def run():
     # Parse the XML file(s) building a collection of Extractor objects
     module = etgtools.ModuleDef(PACKAGE, MODULE, NAME, DOCSTRING)
@@ -48,6 +73,18 @@ def run():
     c = module.find('wxSizerItem')
     assert isinstance(c, etgtools.ClassDef)
     tools.removeVirtuals(c)
+    # So that SIP's derived class is notified when wx deletes the item, see
+    # src/cppowned_ex.cpp
+    c.find('~wxSizerItem').isVirtual = True
+
+    # This ctor is missing from the interface headers, but is needed by
+    # wxSizer::Add(width, height, flags)
+    P = etgtools.ParamDef
+    c.find('wxSizerItem').overloads.append(etgtools.MethodDef(
+        name='wxSizerItem', isCtor=True, klass=c, protection='public',
+        items=[P(type='int', name='width'),
+               P(type='int', name='height'),
+               P(type='const wxSizerFlags&', name='flags')]))
 
     # ctors taking a sizer transfer ownership
     for m in c.find('wxSizerItem').all():
@@ -85,8 +122,26 @@ def run():
         if func.findItem('userData'):
             func.find('userData').transfer = True
             func.find('userData').type = 'wxPyUserData*'
-        if func.findItem('item'):
-            func.find('item').transfer = True
+
+    # Have the items created through wx.SizerItem rather than by wx
+    for name in ['Add', 'Insert', 'Prepend']:
+        for func in c.findAll(name):
+            if _hasParam(func, 'item'):
+                func.setCppCode_sip(tools.cppOwnedArgCode(
+                    func, 'item', _itemCall(func, 'item')))
+            else:
+                func.setCppCode_sip(newSizerItemCode(func))
+    c.find('AddSpacer').setCppCode_sip(addSpacerCode(c.find('AddSpacer')))
+    for name in ['PrependSpacer', 'InsertSpacer']:
+        func = c.find(name)
+        func.setCppCode_sip(newSizerItemCode(func, [('ii', 'size, size')]))
+    for name in ['AddStretchSpacer', 'PrependStretchSpacer', 'InsertStretchSpacer']:
+        func = c.find(name)
+        func.setCppCode_sip(newSizerItemCode(func, [('iii', '0, 0, prop')]))
+
+    func = c.find('Replace').findOverload('newitem')
+    func.setCppCode_sip(tools.cppOwnedArgCode(
+        func, 'newitem', 'sipCpp->Replace(index, newitem)'))
 
     c.find('GetChildren').overloads = []
     c.find('GetChildren').noCopy = True
@@ -111,39 +166,24 @@ def run():
             self.Add(*item)
         """)
 
-    c.addCppMethod('wxSizerItem*', 'Add',
-                   '(const wxSize& size, int proportion=0, int flag=0, '
-                   'int border=0, wxPyUserData* userData /Transfer/ = NULL)',
-        doc="Add a spacer using a :class:`Size` object.",
-        body="return self->Add(size->x, size->y, proportion, flag, border, userData);")
-
-    c.addCppMethod('wxSizerItem*', 'Prepend',
-                   '(const wxSize& size, int proportion=0, int flag=0, '
-                   'int border=0, wxPyUserData* userData /Transfer/ = NULL)',
-        doc="Prepend a spacer using a :class:`Size` object.",
-        body="return self->Prepend(size->x, size->y, proportion, flag, border, userData);")
-
-    c.addCppMethod('wxSizerItem*', 'Insert',
-                   '(ulong index, const wxSize& size, int proportion=0, int flag=0, '
-                   'int border=0, wxPyUserData* userData /Transfer/ = NULL)',
-        doc="Insert a spacer using a :class:`Size` object.",
-        body="return self->Insert(index, size->x, size->y, proportion, flag, border, userData);")
-
-
-    c.addCppMethod('wxSizerItem*', 'Add',
-                   '(const wxSize& size, const wxSizerFlags& flags)',
-        doc="Add a spacer using a :class:`Size` object.",
-        body="return self->Add(size->x, size->y, *flags);")
-
-    c.addCppMethod('wxSizerItem*', 'Prepend',
-                   '(const wxSize& size, const wxSizerFlags& flags)',
-        doc="Prepend a spacer using a :class:`Size` object.",
-        body="return self->Prepend(size->x, size->y, *flags);")
-
-    c.addCppMethod('wxSizerItem*', 'Insert',
-                   '(ulong index, const wxSize& size, const wxSizerFlags& flags)',
-        doc="Insert a spacer using a :class:`Size` object.",
-        body="return self->Insert(index, size->x, size->y, *flags);")
+    # Overloads taking a wx.Size. These are MethodDefs rather than
+    # addCppMethod_sip ones, since those release the GIL around the code.
+    for name in ['Add', 'Prepend', 'Insert']:
+        index = [P(type='size_t', name='index')] if name == 'Insert' else []
+        size = P(type='const wxSize&', name='size')
+        for params in [[P(type='int', name='proportion', default='0'),
+                        P(type='int', name='flag', default='0'),
+                        P(type='int', name='border', default='0'),
+                        P(type='wxPyUserData*', name='userData', default='NULL',
+                          transfer=True)],
+                       [P(type='const wxSizerFlags&', name='flags')]]:
+            m = etgtools.MethodDef(type='wxSizerItem*', name=name, klass=c,
+                                   items=index + [size] + params,
+                                   briefDoc=f"{name} a spacer using a :class:`Size` object.")
+            m.setCppCode_sip(newSizerItemCode(
+                m, [('ii', 'size->x, size->y')] +
+                   [p.name for p in params if p.name != 'userData']))
+            c.find(name).overloads.append(m)
 
     c.addPyMethod('__nonzero__', '(self)',
         doc="Can be used to test if the C++ part of the sizer still exists, with \n"
@@ -181,6 +221,7 @@ def run():
     c = module.find('wxBoxSizer')
     tools.fixSizerClass(c)
     c.find('wxBoxSizer.orient').default = 'wxHORIZONTAL'
+    c.find('AddSpacer').setCppCode_sip(addSpacerCode(c.find('AddSpacer')))
 
 
     #---------------------------------------------
