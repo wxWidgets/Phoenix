@@ -29,6 +29,8 @@ New and improved in this release:
 
 * Build wxWidgets with CMake and Ninja, instead of nmake on Windows and configure and make on Linux and macOS. This fixes building on Windows with a non-UTF-8 code page (#2909). CMake 3.25 or newer and Ninja are now needed to build wxPython; pip installs them automatically when building from the source archive. On Linux and macOS, build_wxpy.py --use_autoconf still builds wxWidgets with configure for now. The wxWidgets DLL names on Windows no longer include the compiler version, e.g. wxmsw334u_core_vc_x64.dll instead of wxmsw334u_core_vc140_x64.dll
 
+* Publish x86_64 Linux wheels on PyPI, so that pip no longer has to build wxPython from source on Linux distributions with glibc 2.39 or newer, such as Ubuntu 24.04, Debian 13, Fedora 40 and RHEL 10 or newer. They are manylinux_2_39 wheels that use the distribution's GTK 3 and other desktop libraries, which must be installed: libnotify and SDL2 too, and for wx.html2 WebKitGTK 4.1, for wx.media GStreamer and for wx.glcanvas OpenGL. Wheels built for specific Ubuntu versions are still available from the Extras link above
+
 
 
 

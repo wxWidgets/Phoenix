@@ -153,7 +153,9 @@ jobs:
 #---------------------------------------------------------------------------
 
   # Use pip and the wxPython-source artifact to build a wxPython wheel for every
-  # supported Python version and architecture.
+  # supported Python version and architecture. The ubuntu-24.04 ones are made
+  # into manylinux_2_39 wheels for PyPI that use the system's GTK and other
+  # desktop libraries.
   build-wheels:
     # wait for prior job to complete
     needs: build-source-dist
@@ -182,9 +184,11 @@ jobs:
           - python-version: ${{ github.event_name == 'pull_request' && '3.14' }}
           # Only build windows-11-arm on pushes and releases
           - os: ${{ github.event_name != 'push' && !inputs.release && 'windows-11-arm' }}
-          # Release Linux wheels are built by build-linux-wheels.yml instead
-          - os: ${{ inputs.release == true && 'ubuntu-24.04' }}
+          # Ubuntu-specific release wheels are built by build-linux-wheels.yml instead
           - os: ${{ inputs.release == true && 'ubuntu-26.04' }}
+        include:
+          - os: ubuntu-24.04
+            manylinux: true
 
     env:
       VERSION: ${{ needs.build-source-dist.outputs.VERSION }}
@@ -202,7 +206,7 @@ jobs:
           build_opts=$WXPYTHON_BUILD_ARGS
           echo "XVFB_RUN=" >> $GITHUB_ENV
           if [ ${{ runner.os }} == 'Linux' ]; then
-              short_name=linux
+              short_name=${{ matrix.manylinux && 'manylinux' || 'linux' }}
               os_tag="ubuntu$(echo '${{ matrix.os }}' | sed -E 's/[^0-9]//g')"
               echo "os_tag=$os_tag" >> "$GITHUB_OUTPUT"
               echo "XVFB_RUN=dbus-run-session -- xvfb-run -a" >> $GITHUB_ENV
@@ -311,10 +315,19 @@ jobs:
           cd dist/wxpython-src
           python build_wxpy.py build_pdbzip
 
+      - name: Make it a manylinux wheel
+        if: matrix.manylinux
+        run: |
+          python -m pip install auditwheel patchelf
+          cd dist
+          python ../buildtools/repair_manylinux_wheel.py wxpython-${{ env.VERSION }}-*-linux_x86_64.whl manylinux
+          rm wxpython-${{ env.VERSION }}-*-linux_x86_64.whl
+          mv manylinux/*.whl .
+
       - name: Tag Linux wheel filename with OS to avoid collisions
         # Not manylinux, so it's distro-specific; tag the filename with the
         # distro to avoid collisions across the OS matrix.
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.manylinux
         run: |
           cd dist
           f=$(echo wxpython-${{ env.VERSION }}-*.whl)
@@ -351,7 +364,7 @@ jobs:
 
       - name: Save wheel as job artifact
         uses: actions/upload-artifact@v7
-        if: runner.os != 'Linux'
+        if: runner.os != 'Linux' || matrix.manylinux
         with:
           name: wxPython-wheel-${{ steps.init.outputs.canonical_id }}
           path: dist/wxpython-*.whl
@@ -360,7 +373,7 @@ jobs:
         uses: actions/upload-artifact@v7
         # Not PEP compliant, so name it outside the "wxPython-*" pattern to
         # keep it out of the PyPI publish job (still grabbed for snapshots).
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.manylinux
         with:
           name: linux-wheel-${{ steps.init.outputs.os_tag }}-py${{ matrix.python-version }}-${{ matrix.architecture }}
           path: dist/wxpython-*.whl

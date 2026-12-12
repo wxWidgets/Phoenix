@@ -1,9 +1,6 @@
 
 #ifdef __WXGTK__
 #include <gtk/gtk.h>
-#ifdef GDK_WINDOWING_BROADWAY
-#include <gdk/gdkbroadway.h>
-#endif
 #endif
 
 #ifdef __WXMAC__
@@ -314,13 +311,13 @@ bool wxPyApp::IsDisplayAvailable()
     GdkDisplay* display = gdk_display_open(NULL);
     if (display == NULL)
         return false;
-#ifdef GDK_WINDOWING_BROADWAY
     // GTK 3 never closes a Broadway display's connection, and every
     // connection gets every input event, so all input would arrive twice.
     // Keep it open instead; it's the default display, so GTK will use it.
-    if (GDK_IS_BROADWAY_DISPLAY(display))
+    // Check the type by name, as GDK_IS_BROADWAY_DISPLAY() would make
+    // wxPython fail to load with a GTK built without Broadway (e.g. RHEL 10).
+    if (g_strcmp0(G_OBJECT_TYPE_NAME(display), "GdkBroadwayDisplay") == 0)
         return true;
-#endif
     gdk_display_close(display);
     return true;
 #endif

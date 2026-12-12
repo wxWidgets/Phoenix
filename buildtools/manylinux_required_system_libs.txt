@@ -1,0 +1,52 @@
+# The system libraries the manylinux wheel links to directly. They are not
+# bundled in the wheel, so its users need to have them installed (see
+# repair_manylinux_wheel.py for the few libraries that are bundled).
+
+# glibc and the C++ runtime
+ld-linux-x86-64.so.2
+libc.so.6
+libm.so.6
+libgcc_s.so.1
+libstdc++.so.6
+
+# wx.core
+libgtk-3.so.0
+libgdk-3.so.0
+libatk-1.0.so.0
+libpango-1.0.so.0
+libpangocairo-1.0.so.0
+libpangoft2-1.0.so.0
+libcairo.so.2
+libcairo-gobject.so.2
+libgdk_pixbuf-2.0.so.0
+libglib-2.0.so.0
+libgobject-2.0.so.0
+libgio-2.0.so.0
+libfontconfig.so.1
+libX11.so.6
+libSM.so.6
+libXtst.so.6
+libwayland-client.so.0
+libxkbcommon.so.0
+libpng16.so.16
+libz.so.1
+libnotify.so.4
+libSDL2-2.0.so.0
+libcurl.so.4
+
+# wx.xml and wx.xrc
+libexpat.so.1
+
+# wx.glcanvas
+libEGL.so.1
+libGLX.so.0
+libOpenGL.so.0
+libwayland-egl.so.1
+
+# wx.media
+libgstreamer-1.0.so.0
+libgstvideo-1.0.so.0
+
+# wx.html2
+libwebkit2gtk-4.1.so.0
+libjavascriptcoregtk-4.1.so.0
