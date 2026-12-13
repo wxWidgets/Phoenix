@@ -276,16 +276,20 @@ jobs:
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.architecture }}
           restore: ${{ github.event_name == 'pull_request' }}
           save: ${{ github.event_name != 'pull_request' }}
+          install: ${{ runner.os == 'macOS' && 'binary' || 'detect' }}
 
       - name: Setup ccache
         if: ${{ !inputs.release && runner.os != 'Windows' && (matrix.python-version == '3.11' || matrix.python-version == '3.15') }}
         run: |
           if [ ${{ runner.os }} == 'Linux' ]; then
               echo "PATH=/usr/lib/ccache:$PATH" >> $GITHUB_ENV
-          elif [ ${{ matrix.os }} == 'macos-15-intel' ]; then
-              echo "PATH=/usr/local/opt/ccache/libexec:$PATH" >> $GITHUB_ENV
-          elif [ ${{ matrix.os }} == 'macos-15' ]; then
-              echo "PATH=/opt/homebrew/opt/ccache/libexec:$PATH" >> $GITHUB_ENV
+          elif [ ${{ runner.os }} == 'macOS' ]; then
+              # The binary install has no masquerade dir like Homebrew's libexec
+              mkdir -p $RUNNER_TEMP/ccache-bin
+              for c in cc c++ clang clang++ gcc g++; do
+                  ln -s "$(command -v ccache)" $RUNNER_TEMP/ccache-bin/$c
+              done
+              echo "PATH=$RUNNER_TEMP/ccache-bin:$PATH" >> $GITHUB_ENV
           fi
 
       - name: Build the wxPython wheel
