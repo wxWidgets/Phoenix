@@ -9,24 +9,44 @@
 
 
 
-Announcing wxPython 4.2.1
+Announcing wxPython 4.4.0
 =========================
 
-PyPI:   https://pypi.python.org/pypi/wxPython/4.2.1
-Extras: https://extras.wxPython.org/wxPython4/extras/
-Pip:    ``pip install wxPython==4.2.1``
+PyPI:   https://pypi.python.org/pypi/wxPython/4.4.0
+Extras: https://github.com/wxWidgets/Phoenix/releases/tag/wxPython-4.4.0
+Pip:    ``pip install wxPython==4.4.0``
 
-New and improved in this release:
+This release is built on wxWidgets 3.4.0, the first release of the new
+wxWidgets 3.4 stable series. wxPython 4.3.x tracked the wxWidgets 3.3.x
+development releases, whose API could change from one release to the
+next; wxPython now tracks the wxWidgets 3.4 branch instead.
 
-* This release was built using the wxWidgets' v3.2.2.1 release tag.
+Highlights of this release:
 
-* Added Python 3.11 to the build system.
+* Built with wxWidgets 3.4.0.
 
-* Added Python 3.12 (beta) to the build system.
+* Supports Python 3.11 to 3.15. Support for Python 3.10, which has
+  reached end of life, has been dropped.
 
-* Added wrappers for wxGenericStaticBitmap.
+* x86_64 Linux wheels are now published on PyPI, for distributions
+  with glibc 2.39 or newer, such as Ubuntu 24.04, Debian 13, Fedora 40
+  and RHEL 10. They use the distribution's GTK 3 and other desktop
+  libraries.
 
-* Added wx.ThreadEvent.
+* Event objects that a handler keeps a reference to, and sizer, menu
+  and toolbar items that wxWidgets has deleted, now raise RuntimeError
+  when used, instead of silently reading stale or freed memory.
+
+* File system path parameters accept os.PathLike objects such as
+  pathlib.Path.
+
+* The Windows wheels bundle cairo 1.18.6, including on ARM64.
+
+* Many fixes in the core wrappers, wx.lib, the AGW widgets, PyShell
+  and PyCrust, the demo and the samples.
+
+The full list of changes is in the release notes at the Extras link
+above.
 
 
 
