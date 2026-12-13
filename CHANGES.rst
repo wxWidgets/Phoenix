@@ -20,16 +20,201 @@ PyPI:   https://pypi.python.org/pypi/wxPython/4.4.0
 Extras: https://github.com/wxWidgets/Phoenix/releases/tag/wxPython-4.4.0
 Pip:    ``pip install wxPython==4.4.0``
 
-New and improved in this release:
-* Event objects that a Python event handler keeps a reference to are now invalidated when the handler returns, because the C++ event usually no longer exists then. Using a kept event later raises RuntimeError instead of silently reading stale or reused memory. Keep the values you need, or a copy made with evt.Clone(), instead (#2034)
+Highlights of this release:
+* Update to wxWidgets 3.4.0, the first release of the new wxWidgets 3.4 stable series. wxPython 4.3.x tracked the wxWidgets 3.3.x development releases, whose API could change from one release to the next; wxPython now tracks the wxWidgets 3.4 branch instead
 
-* Remove wx.lib.flashwin, wx.lib.flashwin_old and the Flash demo. Adobe stopped distributing Flash Player at the end of 2020 and it has since been removed from Windows, so these modules could no longer be imported there (#1477)
+* Publish manylinux x86_64 Linux wheels on PyPI, so that pip no longer has to build wxPython from source on Linux distributions with glibc 2.39 or newer, such as Ubuntu 24.04, Debian 13, Fedora 40 and RHEL 10
 
-* Update the cairo DLL bundled with the Windows wheels from 1.15.12 to 1.18.6, built with vcpkg. The old build failed to write any PDF file, with CAIRO_STATUS_NO_MEMORY (#3035). The ARM64 wheels now include the DLL too; it was missing from them before, so wx.lib.wxcairo couldn't find cairo there
+* Build wxWidgets with CMake and Ninja on all platforms, instead of nmake on Windows and configure and make on Linux and macOS. CMake 3.25 or newer and Ninja are now needed to build wxPython
+
+* Major revisions to the build system: the source archive no longer ships the generated etg and SIP code, which is now always generated when wxPython is built
+
+* Rename build.py to build_wxpy.py, so that ``python -m build`` no longer imports it instead of the build package
+
+All of the changes in this release, including the ones above in more detail:
+* Update wxWidgets to v3.4.0. This brings wxWidgets fixes for several wxPython issues too (#1436, #2408, #2454, #2953, #2992)
+
+* Drop support for Python 3.10, which has reached end of life. wxPython 4.4.0 supports Python 3.11 to 3.15
+
+* Publish x86_64 Linux wheels on PyPI, so that pip no longer has to build wxPython from source on Linux distributions with glibc 2.39 or newer, such as Ubuntu 24.04, Debian 13, Fedora 40 and RHEL 10 or newer. They are manylinux_2_39 wheels that use the distribution's GTK 3 and other desktop libraries, which must be installed: libnotify and SDL2 too, and for wx.html2 WebKitGTK 4.1, for wx.media GStreamer and for wx.glcanvas OpenGL. Wheels built for specific Ubuntu versions are still available from the Extras link above
 
 * Build wxWidgets with CMake and Ninja, instead of nmake on Windows and configure and make on Linux and macOS. This fixes building on Windows with a non-UTF-8 code page (#2909). CMake 3.25 or newer and Ninja are now needed to build wxPython; pip installs them automatically when building from the source archive. On Linux and macOS, build_wxpy.py --use_autoconf still builds wxWidgets with configure for now. The wxWidgets DLL names on Windows no longer include the compiler version, e.g. wxmsw334u_core_vc_x64.dll instead of wxmsw334u_core_vc140_x64.dll
 
-* Publish x86_64 Linux wheels on PyPI, so that pip no longer has to build wxPython from source on Linux distributions with glibc 2.39 or newer, such as Ubuntu 24.04, Debian 13, Fedora 40 and RHEL 10 or newer. They are manylinux_2_39 wheels that use the distribution's GTK 3 and other desktop libraries, which must be installed: libnotify and SDL2 too, and for wx.html2 WebKitGTK 4.1, for wx.media GStreamer and for wx.glcanvas OpenGL. Wheels built for specific Ubuntu versions are still available from the Extras link above
+* Update the cairo DLL bundled with the Windows wheels from 1.15.12 to 1.18.6, built with vcpkg. The old build failed to write any PDF file, with CAIRO_STATUS_NO_MEMORY (#3035). The ARM64 wheels now include the DLL too; it was missing from them before, so wx.lib.wxcairo couldn't find cairo there
+
+* Load the bundled cairo DLL on Windows when the cairo graphics renderer is first used. Unless wx.html2 had been imported, wx couldn't find it, so the renderer's CreateContext methods returned None and its GetVersion() crashed
+
+* Event objects that a Python event handler keeps a reference to are now invalidated when the handler returns, because the C++ event usually no longer exists then. Using a kept event later raises RuntimeError instead of silently reading stale or reused memory. Keep the values you need, or a copy made with evt.Clone(), instead (#2034)
+
+* Sizer, menu and toolbar items that wxWidgets creates, as in sizer.Add(window), menu.Append(id, text) or toolbar.AddTool(id, label, bitmap), are now invalidated when wxWidgets deletes them, for example when their window is destroyed, so using them afterwards raises RuntimeError instead of reading freed memory. wx.ToolBarTool is now wrapped, and ToolBar.RemoveTool() gives ownership of the removed tool to the caller (#2931)
+
+* Invalidate the wrappers of windows and other event handlers created by C++, e.g. by XRC, when they are destroyed. A new object created at the same address was returned as the old wrapper, with the old object's type (#498)
+
+* The wx.ART_* constants are now str instead of bytes, so they compare equal to the art IDs and clients passed to the Create* methods of a Python wx.ArtProvider (#2767)
+
+* Floats in a sequence passed where a wx.Point, wx.Size, wx.Rect, wx.Colour, etc. is expected are truncated again, as they were before Python 3.10. Since then each float was silently replaced with -1, e.g. win.SetPosition((10.5, 20.5)) did nothing, or a SystemError was raised
+
+* File system path parameters, such as those of wx.Image and wx.Bitmap, now also accept os.PathLike objects such as pathlib.Path (#2560)
+
+* Remove wx.lib.flashwin, wx.lib.flashwin_old and the Flash demo. Adobe stopped distributing Flash Player at the end of 2020 and it has since been removed from Windows, so these modules could no longer be imported there (#1477)
+
+* wx.lib.wxcairo now uses PyCairo when it's installed, instead of cairocffi, which it made stand in for PyCairo in the whole process and so broke other packages such as PyGObject. On Windows cairocffi is still preferred, as it uses wxPython's cairo DLL (#247)
+
+* wx.lib.evtmgr now uses the PyPubSub package when it's installed, falling back to the deprecated wx.lib.pubsub, and has a publisher of its own (#1197)
+
+* AGW AuiManager now uses live resize by default (#1692)
+
+* Generate read-only properties for getters that only have output parameters, such as ScrolledWindow.ViewStart, DC.LogicalOrigin, DC.ClippingBox and GraphicsContext.Size (#1295)
+
+* Allow dividing wx.Point, wx.Size and wx.RealPoint by a float (#2506)
+
+* Support slices in the wrapped wxList and wxArray classes, such as the list returned by Window.GetChildren() (#737)
+
+* Accept a wx.Cursor where a wx.CursorBundle is expected, e.g. in wx.SetCursor(), and a wx.adv.Animation in AnimationCtrl.SetAnimation() again (#3037)
+
+* Wrap wx.ExecuteEnv, so it can be passed to wx.Execute (#2021)
+
+* Wrap wx.GraphicsPenInfo.Dashes and GetDashes, so dashed pens can be created with GraphicsRenderer.CreatePen (#2011)
+
+* Wrap wx.TextProofOptions and TextCtrl.EnableProofCheck() (#3036)
+
+* Wrap wx.glcanvas.GLCanvas.GetEGLVersion, and make GetEGLVersion, GetGLXVersion and PreferGLX available in builds without GLX (#1923)
+
+* Add GetCount, GetCountRGB and GetCountColour to wx.ImageHistogram (#1991)
+
+* Add event binders for the wx.adv.NotificationMessage events (#2783)
+
+* Add wx.OSX_FILEDIALOG_ALWAYS_SHOW_TYPES (#2368), the wx.ComboCtrl popup window states (#2221) and DataViewRenderer.SetMode (#428)
+
+* Add GradientFillLinear() and GradientFillConcentric() to wx.adv.PseudoDC (#759)
+
+* Make TopLevelWindow.GeometryStore usable from Python (#2113)
+
+* Convert wx.BitmapBundle to and from wxVariant, so a DataViewModel can return one for a bitmap column (#2248)
+
+* Add type hints to the __enter__ and __exit__ methods in the type stubs, so type checkers know the type of the target of a with statement (#3030)
+
+* Fix Python file-like objects passed as streams, e.g. to wx.Image, never being freed, which kept real files open (#2025)
+
+* Fix crashes from a grid's table being freed before the grid (#1108), and from the attribute provider passed to GridTableBase.SetAttrProvider() being freed by Python
+
+* Fix crashes when a Python grid cell editor overrides TryActivate (#2899), and infinite recursion when it calls the base class's EndEdit (#2584)
+
+* Keep the Python objects of pushed event handlers alive while they're in use, so their Python overrides keep being called (#901)
+
+* Hold the GIL when wrapped objects are destroyed during interpreter exit (#2442)
+
+* Fix the ownership of objects returned by Python CreateAccessible overrides in wx.Window subclasses (#2851)
+
+* Fix DateTime.FromTimeT() and other time_t conversions on platforms with a 32-bit time_t (#2197)
+
+* Let the wx.propgrid flag enums hold combined values, which fixes Python overrides of ValueToString (#3006). Don't truncate sequences of floats in propgrid values (#1203), don't crash reading a PGCell that has no data and default PGMultiButton.AddButton's id to wx.ID_ANY (#394)
+
+* Fix Copy, Cut and Paste on a multi-line wx.TextCtrl with GTK
+
+* Fix Bitmap.CopyToBuffer with wx.BitmapBufferFormat_RGB32 for 32-bit bitmaps without alpha on MSW
+
+* Return the right type for objects created by C++, e.g. by XRC, of classes that a wxWidgets port defines to a port-specific class, such as wx.adv.CalendarCtrl and wx.FileCtrl on GTK, instead of a plain wx.Control (#773)
+
+* Fix XRCCTRL() for a wx.adv.AnimationCtrl and AnimationCtrl.GetAnimation() returning objects with no methods when wx.xrc was imported after wx.adv
+
+* Fix HtmlCell.GetAbsPos() and GetRootCell() raising "is a private method"
+
+* Don't reinitialize already running wxModules when wx.html, wx.adv or wx.richtext is imported after the wx.App is created, which logged messages about duplicate image and animation handlers and instantiated Python HTML tag handlers several times. Don't stop adding Python HTML tag handlers when one can't be used (#2998)
+
+* Stop the wx.TipWindow constructor from raising a DeprecationWarning (#2991)
+
+* Fix StyledTextCtrl.SetSelection when from_ is greater than to_ (#2156), and return a copy of the data from StyledTextCtrl.GetStyledText (#2056)
+
+* Return one partial text extent per character for text outside the Basic Multilingual Plane (#2188)
+
+* Accept str in UIActionSimulator.Text (#2132)
+
+* Allow generic bitmap buttons without a bitmap (#2093)
+
+* Keep the fractional part when creating a wx.RealPoint from a sequence (#2070)
+
+* Store a copy of the attr passed to CalendarCtrl.SetAttr (#2073)
+
+* Return copies of the items in a DataViewItemArray (#952)
+
+* Make HtmlListBox.RefreshRow() and RefreshRows() update the items (#813)
+
+* Allow using a window as the label of a wx.StaticBox (#2563)
+
+* Initialize the skip value returned by ProgressDialog.Update() and Pulse() (#2482), and delete a ProgressDialog right away when it is destroyed on MSW (#1263)
+
+* Initialize the AuiNotebook.FindTab outputs (#2642), and return the AuiManager.GetDockSizeConstraint values as outputs (#2623)
+
+* Don't activate wxPython's activation context on Windows when Common Controls 6 is already in effect. Host applications that embed Python, such as MFC ones, failed or crashed when deactivating their own context (#866)
+
+* Fix every key press and mouse click reaching the application twice on GTK's Broadway backend (#1349)
+
+* Fix creating ActiveX controls with wx.lib.activex on 64-bit Windows, and passing keyboard messages to them (#2998)
+
+* AGW AuiManager: let it be garbage collected after its window is destroyed (#3024), show the long help of AuiToolBar tools in the frame's status bar (#1154), keep the size of floating frames on GTK (#1153), let AuiMDIParentFrame handle its own events (#551), remove the tab arts' broken copies of Clone() (#1072) and fix AuiNotebook tab heights with a uniform bitmap size
+
+* CustomTreeCtrl: don't propagate an undetermined 3-state check (#3047), make the expanded twist button match the collapsed one (#1914), keep Alt+letter menu shortcuts working on Windows (#1117) and fix drag and drop when creating the drag image fails (#1332)
+
+* HyperTreeList: fix ellipsizing when the main column isn't first (#2129), send EVT_TREE_ITEM_GETTOOLTIP to the application (#1172) and don't give the main window a negative height (#676)
+
+* UltimateListCtrl: fix painting with huge DC origin offsets (#2536) and with the visible lines of an old scroll position, don't remeasure every line when setting a renderer, fix the row height style check and default sort (#3006), and make selected text readable on themed Windows (#1341)
+
+* wx.lib.plot: draw legend entries for bar charts and histograms, fix the xSpec and ySpec validation (#2730), don't redraw a stale point label (#2581), draw the zoom box from the paint handler (#2079), don't zoom to a box without width or height (#891), refresh after drawing where wx.ClientDC can't draw (#1322) and draw lines much faster (#1623)
+
+* FloatCanvas: fix ScaledBitmap2 when Width is given (#2286), draw rubber band boxes from the paint handler (#1824), accept a single number for DotGrid's spacing (#1801), draw ellipses on GTK 3 (#614) and don't redraw from timers after the canvas is destroyed
+
+* wx.lib.masked: fix TimeCtrl with wx.TimeSpan values (#2761), TimeCtrl's handling of invalid times and SetParameters (#3006), auto-complete on Python 3 (#1712), typing over a selection on GTK (#1179), selecting the first field on SetFocus() (#1188), NumCtrl applying its limits while typing (#1169) and a NumCtrl with a fraction and allowNone holding None (#1276)
+
+* IntCtrl: fix the handling of long values on Python 3, and ignore Ctrl+V when the clipboard has no text (#1646)
+
+* Port wx.lib.docview and wx.lib.pydocview to Python 3 and current wxPython (#2305, #3006)
+
+* wx.lib.editor: fix drawing on GTK 3 (#2633) and pasting, and keep the cursor on a line when scrolling to the bottom (#1075)
+
+* ShortcutEditor: use key names wx recognizes, fix opening the help window and keep unchanged accelerators when rebuilding the table (#2393)
+
+* ThumbnailCtrl and ScrolledThumbnail: fix the thumb info and size limit (#2190, #2191, #2192), ShowDir() when ShowFileNames() wasn't called, keep the raw modification time (#1744) and keep the thumbnail bitmaps instead of scaling them on every paint (#1175)
+
+* SpeedMeter and KnobCtrl: fix drawing the SpeedMeter middle icon with wxWidgets 3.3 and scales that don't start at 0 (#1174), create the buffers at the display's scale factor (#1542), and don't create a zero-size bitmap in KnobCtrl.OnSize
+
+* BalloonTip: fix the end delay and stop the timers with the target (#1320)
+
+* ButtonPanel: fix changing the alignment when it contains controls, and use the logical bitmap size (#1598). Make PlateButtons with PB_STYLE_NOBG transparent on MSW again
+
+* GridWithLabelRenderersMixin: use the label renderers for the labels of frozen rows and columns
+
+* Fix saving and restoring a wx.dataview.TreeListCtrl's state with wx.lib.agw.persist, and add wx.SpinCtrlDouble support to it (#2399)
+
+* Refresh PyGauge after SetValue and SetRange (#2699), honor the minimum pane size for MultiSplitterWindow's last window (#2632), make CheckListCtrlMixin use its own CheckItem again (#1803), let a click select a row before TextEditMixin starts editing it (#1158), use the expand and proportion values for sized_controls growables (#1730) and make SButton.SetButtonColour() tint the button (#1716)
+
+* Update wx.lib.sheet's cell editor to the current GridCellEditor API (#1321), fix wx.lib.foldmenu (#1270), use integer division in wx.lib.rcsizer (#2329), let applications handle label clicks on grids with wx.lib.gridmovers (#244), use the FlatNotebook VC71 style's tab area and active tab colours (#1926), draw OGL sizing outlines on the window (#2059), keep pdfViewer pages in place when redrawn while scrolled right (#1004) and add a prompt parameter to PrintTable.Print and PrintGrid.Print (#1335)
+
+* PyShell and PyCrust: don't let a failing __getattr__ break autocompletion (#1761), don't claim the streams are terminals (#940) and don't evaluate grandchildren when expanding a Filling item (#402). The Widget Inspection Tool makes room for the Filling (#1183) and highlights custom sizers
+
+* Extract all translatable XRC strings in pywxrc --gettext (#1930)
+
+* Replace removed wx APIs, undefined names and Python 3 leftovers in wx.lib, wx.py and wx.tools, use integers where wx needs them, and create StaticBoxSizer contents as children of the box (#2998, #3006)
+
+* Fix parameter types and lost asterisks (#1796) and references followed directly by text (#1089) in the generated docs, and improve the docs of ProgressDialog.Update/Pulse (#1651), UltimateListCtrl.SortItems (#1619), FileSystemWatcher.Add (#721), the propgrid window styles and flags (#784) and the wx.App inheritance diagram (#2118)
+
+* Fix many problems in the demo and samples found by going through all of them, and port the BNAEditor sample to Python 3 (#2998, #3006)
+
+* Rename build.py to build_wxpy.py, so that ``python -m build`` no longer imports it instead of the build package (#2819)
+
+* The source archive no longer includes the generated etg and SIP code; building wxPython from it now always generates the code
+
+* Add an --extra_configure build option for passing extra arguments to wxWidgets' CMake or configure command line, which also works through WXPYTHON_BUILD_ARGS (#473)
+
+* Remove the --mac_framework and --osx_carbon build options
+
+* Use CFLAGS and CXXFLAGS from the environment when building the extension modules, and only build them with debug info when asked to, with --debug or those flags. The Linux wheels are stripped of debug info, which makes them about 26 MB instead of 180 MB
+
+* Quote the waf path when running it from build_wxpy.py (#2322), and write the combined LICENSE.txt as UTF-8 (#2844)
+
+* The development requirements are now only in the devel dependency group in pyproject.toml; install them with ``pip install --group devel`` (pip 25.1 or newer)
+
+* List the packages the Ubuntu wheels need at runtime in the README (#1028)
 
 
 
