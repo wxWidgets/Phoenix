@@ -14,7 +14,7 @@ wxPython Changelog
 
 4.4.0
 ------
-* (unreleased)
+* 14-Dec-2026
 
 PyPI:   https://pypi.python.org/pypi/wxPython/4.4.0
 Extras: https://github.com/wxWidgets/Phoenix/releases/tag/wxPython-4.4.0
