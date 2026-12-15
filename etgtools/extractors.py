@@ -221,6 +221,10 @@ class VariableDef(BaseDef):
     def extract(self, element):
         super(VariableDef, self).extract(element)
         self.type = flattenNode(element.find('type'))
+        # Doxygen newer than 1.9.1 drops constexpr from the type and only
+        # reports it as an attribute.
+        if element.get('constexpr') == 'yes' and not re.search(r'\bconstexpr\b', self.type):
+            self.type = 'constexpr ' + self.type
         self.definition = element.find('definition').text
         self.argsString = element.find('argsstring').text
 
