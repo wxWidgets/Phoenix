@@ -31,6 +31,8 @@ class treelist_Tests(wtc.WidgetTestCase):
         wx.dataview.wxEVT_COMMAND_TREELIST_ITEM_CONTEXT_MENU
         wx.dataview.wxEVT_COMMAND_TREELIST_COLUMN_SORTED
 
+        self.assertEqual(wx.dataview.TreeListCtrl.NO_IMAGE, -1)
+
 
     def _populateTree(self, tlc):
         assert isinstance(tlc, wx.dataview.TreeListCtrl)

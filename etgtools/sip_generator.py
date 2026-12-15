@@ -597,7 +597,9 @@ from .%s import *
         memberVarType = memberVar.type
         if memberVarType.startswith('constexpr '):
             memberVarType = 'const' + memberVarType[9:]
-            
+        if memberVar.isStatic:
+            memberVarType = 'static ' + memberVarType
+
         stream.write('%s%s %s' % (indent, memberVarType, memberVar.name))
         stream.write(self.annotate(memberVar))
         if memberVar.getCode or memberVar.setCode:

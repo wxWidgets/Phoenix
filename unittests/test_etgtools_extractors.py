@@ -35,7 +35,7 @@ class etgtools_extractors_Tests(unittest.TestCase):
                 self.assertEqual(var.type, 'constexpr int')
                 stream = io.StringIO()
                 self.sip_generator.SipWrapperGenerator().generateMemberVar(var, stream, '')
-                self.assertEqual(stream.getvalue().strip(), 'const int Value;')
+                self.assertEqual(stream.getvalue().strip(), 'static const int Value;')
 
     def test_constexprGlobalVar(self):
         for type in ['constexpr long', 'long']:
