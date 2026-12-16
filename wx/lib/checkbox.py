@@ -658,27 +658,14 @@ class DefineNativeCheckBoxBitmapsMixin():
 
         :rtype: bool
         """
-        render = wx.RendererNative.Get()
-        cbX, cbY = render.GetCheckBoxSize(self)
-        bmp = wx.Bitmap(cbX, cbY)
-        dc = wx.MemoryDC(bmp)
-        DrawCheckBox = render.DrawCheckBox
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_ISDEFAULT)
-        self.native_checkbox_unchecked_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_ISDEFAULT | wx.CONTROL_DISABLED)
-        self.native_checkbox_unchecked_disabled_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_CHECKED)
-        self.native_checkbox_checked_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_CHECKED | wx.CONTROL_DISABLED)
-        self.native_checkbox_checked_disabled_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_CHECKABLE)
-        self.native_checkbox_3state_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_CHECKABLE | wx.CONTROL_DISABLED)
-        self.native_checkbox_3state_disabled_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_CURRENT)
-        self.native_checkbox_current_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-        DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_PRESSED)
-        self.native_checkbox_pressed_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
+        self.native_checkbox_unchecked_bmp = _DrawNativeCheckBox(self, wx.CONTROL_ISDEFAULT)
+        self.native_checkbox_unchecked_disabled_bmp = _DrawNativeCheckBox(self, wx.CONTROL_ISDEFAULT | wx.CONTROL_DISABLED)
+        self.native_checkbox_checked_bmp = _DrawNativeCheckBox(self, wx.CONTROL_CHECKED)
+        self.native_checkbox_checked_disabled_bmp = _DrawNativeCheckBox(self, wx.CONTROL_CHECKED | wx.CONTROL_DISABLED)
+        self.native_checkbox_3state_bmp = _DrawNativeCheckBox(self, wx.CONTROL_CHECKABLE)
+        self.native_checkbox_3state_disabled_bmp = _DrawNativeCheckBox(self, wx.CONTROL_CHECKABLE | wx.CONTROL_DISABLED)
+        self.native_checkbox_current_bmp = _DrawNativeCheckBox(self, wx.CONTROL_CURRENT)
+        self.native_checkbox_pressed_bmp = _DrawNativeCheckBox(self, wx.CONTROL_PRESSED)
         if (self.native_checkbox_unchecked_bmp.IsOk() and
             self.native_checkbox_unchecked_disabled_bmp.IsOk() and
             self.native_checkbox_checked_bmp.IsOk() and
@@ -711,19 +698,33 @@ class DefineNativeCheckBoxBitmapsMixin():
 # -----------------------------------------------------------------------------
 
 
+def _DrawNativeCheckBox(win, flags):
+    """
+    Draw a native checkbox on a transparent bitmap.
+
+    :param `win`: The window the checkbox is drawn for.
+    :type `win`: `wx.Window`
+    :param `flags`: The ``wx.CONTROL_*`` flags to pass to the renderer.
+    :type `flags`: int
+    :rtype: `wx.Bitmap`
+    """
+    render = wx.RendererNative.Get()
+    cbX, cbY = render.GetCheckBoxSize(win)
+    # The renderer doesn't paint every pixel (e.g. rounded corners), so start
+    # from a transparent bitmap rather than an uninitialized one.
+    bmp = wx.Bitmap.FromRGBA(cbX, cbY, 0, 0, 0, 0)
+    dc = wx.MemoryDC(bmp)
+    render.DrawCheckBox(win, dc, (0, 0, cbX, cbY), flags)
+    dc.SelectObject(wx.NullBitmap)
+    return bmp
+
 def _GetCheckedBitmap(self):
     """
     Get a native checkbox(Checked) bitmap.
 
     :rtype: `wx.Bitmap`
     """
-    render = wx.RendererNative.Get()
-    cbX, cbY = render.GetCheckBoxSize(self)
-    bmp = wx.Bitmap(cbX, cbY)
-    dc = wx.MemoryDC(bmp)
-    render.DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_CHECKED)
-    native_checkbox_checked_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-    return native_checkbox_checked_bmp
+    return _DrawNativeCheckBox(self, wx.CONTROL_CHECKED)
 
 def _GetCheckedImage(self):
     """
@@ -739,13 +740,7 @@ def _GetNotCheckedBitmap(self):
 
     :rtype: `wx.Bitmap`
     """
-    render = wx.RendererNative.Get()
-    cbX, cbY = render.GetCheckBoxSize(self)
-    bmp = wx.Bitmap(cbX, cbY)
-    dc = wx.MemoryDC(bmp)
-    render.DrawCheckBox(self, dc, (0, 0, cbX, cbY), wx.CONTROL_ISDEFAULT)
-    native_checkbox_unchecked_bmp = dc.GetAsBitmap((0, 0, cbX, cbY))
-    return native_checkbox_unchecked_bmp
+    return _DrawNativeCheckBox(self, wx.CONTROL_ISDEFAULT)
 
 def _GetNotCheckedImage(self):
     """
