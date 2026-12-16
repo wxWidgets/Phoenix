@@ -47,6 +47,10 @@ class glcanvas_Tests(wtc.WidgetTestCase):
         wx.glcanvas.GLCanvas.IsDisplaySupported(attribs)
 
 
+    def test_glcanvasDefaultSwapInterval(self):
+        self.assertEqual(wx.glcanvas.GLCanvas.DefaultSwapInterval, 2**31 - 1)
+
+
     @unittest.skipIf('wxGTK' not in wx.PlatformInfo, 'GLX/EGL are only used with wxGTK')
     def test_glcanvasBackendVersions(self):
         cvs = wx.glcanvas.GLCanvas(self.frame)
