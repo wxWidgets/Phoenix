@@ -74,7 +74,7 @@ def run():
         size_t len = dashes->GetCount();
         wxDashCArrayHolder* holder = new wxDashCArrayHolder;
         holder->m_array = new wxDash[len];
-        for (int idx=0; idx<len; idx+=1) {
+        for (size_t idx = 0; idx < len; idx += 1) {
             holder->m_array[idx] = (*dashes)[idx];
         }
         // Make a PyObject for the holder, and transfer its ownership to self.

@@ -86,10 +86,13 @@ def run():
     # collapse the selection when from_ > to_. SCI_SETSEL takes the anchor
     # and caret in either order.
     c.find('SetSelection').setCppCode_sip("""\
-        if (from_ == -1 && to_ == -1)
+        wxUnusedVar(sipSelfWasArg);
+        if (from_ == -1 && to_ == -1) {
             sipCpp->SelectAll();
-        else
+        }
+        else {
             sipCpp->SendMsg(2160 /* SCI_SETSEL */, from_, to_);
+        }
         """)
 
     c.find('GetSelection.from_').out = True

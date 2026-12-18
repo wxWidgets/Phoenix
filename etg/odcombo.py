@@ -67,7 +67,9 @@ def run():
     c.addItem(etgtools.WigCode("""\
         virtual wxString GetStringSelection() const;
         %MethodCode
-            sipRes = new wxString(sipCpp->wxItemContainerImmutable::GetStringSelection());
+            sipRes = new wxString(sipSelfWasArg
+                ? sipCpp->wxItemContainerImmutable::GetStringSelection()
+                : static_cast<const wxItemContainerImmutable*>(sipCpp)->GetStringSelection());
         %End
         %VirtualCallCode
             sipRes = wxItemContainerImmutable::GetStringSelection();

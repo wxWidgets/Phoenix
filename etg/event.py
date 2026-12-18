@@ -556,8 +556,9 @@ def run():
             Py_DECREF(pyHolder);
             sipCpp = new sipwxDropFilesEvent(id,(int)noFiles, holder->m_array);
         }
-        else
+        else {
             sipCpp = new sipwxDropFilesEvent(id);
+        }
         """)
 
 

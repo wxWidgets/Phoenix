@@ -162,7 +162,7 @@ def run():
 
     c.addCppMethod('PyObject*', 'readline', '(ulong size)', """\
         wxMemoryBuffer buf;
-        int i;
+        ulong i;
         char ch;
 
         // read until \\n or byte limit reached
