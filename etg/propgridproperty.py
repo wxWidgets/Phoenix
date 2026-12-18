@@ -109,7 +109,9 @@ def run():
             const wxString& name = v.GetName();
             PyObject* pyStr = wx2PyString(name);
             PyObject* pyVal = wxPGVariant_out_helper(v);
-            int res = PyDict_SetItem( dict, pyStr, pyVal );
+            PyDict_SetItem(dict, pyStr, pyVal);
+            Py_DECREF(pyStr);
+            Py_DECREF(pyVal);
         }
         return dict;
         """)
