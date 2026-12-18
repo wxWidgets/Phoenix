@@ -59,7 +59,7 @@ def run():
                       ('GetBgCol', 'wxColour')]:
         c.find(name).setCppCode_sip(
             'sipRes = new %s(sipCpp->GetData() ? sipCpp->%s() : %s());' % (typ, name, typ))
-    c.find('MergeFrom').setCppCode_sip('if (srcCell->GetData())\n    sipCpp->MergeFrom(*srcCell);')
+    c.find('MergeFrom').setCppCode_sip('if (srcCell->GetData()) {\n    sipCpp->MergeFrom(*srcCell);\n}')
 
 
     #---------------------------------------------------------

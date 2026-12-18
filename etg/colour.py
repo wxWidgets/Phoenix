@@ -239,7 +239,7 @@ def run():
             else {                                       // assume it's a colour name
                 // check if alpha is there too
                 int pos;
-                if (((pos = spec.Find(':', true)) != wxNOT_FOUND) && (pos == spec.length()-3)) {
+                if (((pos = spec.Find(':', true)) != wxNOT_FOUND) && (static_cast<size_t>(pos) == spec.length() - 3)) {
                     long alpha;
                     spec.Right(2).ToLong(&alpha, 16);
                     wxColour c = wxColour(spec.Left(spec.length()-3));

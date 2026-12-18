@@ -1490,8 +1490,9 @@ public:
     {ItemClass}* __next__();
     %MethodCode
         sipRes = sipCpp->__next__();
-        if (PyErr_Occurred())
+        if (PyErr_Occurred()) {{
             return NULL;
+        }}
     %End
 
     PyObject* __iter__();
@@ -1517,7 +1518,7 @@ public:
         if (0 > index)
             index += sipCpp->size();
 
-        if (index < sipCpp->size() && (0 <= index)) {{
+        if ((0 <= index) && (static_cast<size_t>(index) < sipCpp->size())) {{
             {ListClass}::compatibility_iterator node = sipCpp->Item(index);
             if (node)
                 sipRes = ({ItemClass}*)node->GetData();
@@ -1652,7 +1653,7 @@ def wxArrayWrapperTemplate(ArrayClass, ItemClass, module, itemIsPtr=False, getIt
             if (0 > index)
                 index += sipCpp->GetCount();
 
-            if ((index < sipCpp->GetCount()) && (0 <= index)) {{
+            if ((0 <= index) && (static_cast<size_t>(index) < sipCpp->GetCount())) {{
                 sipRes = {addrOf}sipCpp->Item(index);
             }}
             else {{
@@ -1667,7 +1668,7 @@ def wxArrayWrapperTemplate(ArrayClass, ItemClass, module, itemIsPtr=False, getIt
         %MethodCode
             if (0 > index)
                 index += sipCpp->GetCount();
-            if ((index < sipCpp->GetCount()) && (0 <= index)) {{
+            if ((0 <= index) && (static_cast<size_t>(index) < sipCpp->GetCount())) {{
                 sipRes = new {ItemClass}(sipCpp->Item(index));
             }}
             else {{
@@ -1745,7 +1746,7 @@ def stdVectorWrapperTemplate(VectorClass, ItemClass, module, itemIsPtr=False, ge
             if (0 > index)
                 index += sipCpp->size();
 
-            if ((index < sipCpp->size()) && (0 <= index)) {{
+            if ((0 <= index) && (static_cast<size_t>(index) < sipCpp->size())) {{
                 sipRes = {addrOf}sipCpp->at(index);
             }}
             else {{
@@ -1760,7 +1761,7 @@ def stdVectorWrapperTemplate(VectorClass, ItemClass, module, itemIsPtr=False, ge
         %MethodCode
             if (0 > index)
                 index += sipCpp->size();
-            if ((index < sipCpp->size()) && (0 <= index)) {{
+            if ((0 <= index) && (static_cast<size_t>(index) < sipCpp->size())) {{
                 sipRes = new {ItemClass}(sipCpp->at(index));
             }}
             else {{
@@ -1852,7 +1853,7 @@ public:
         if (0 > index)
             index += sipCpp->GetCount();
 
-        if ((index < sipCpp->GetCount()) && (0 <= index)) {{
+        if ((0 <= index) && (static_cast<size_t>(index) < sipCpp->GetCount())) {{
             sipRes = sipCpp->Item(index);
         }}
         else {{

@@ -338,6 +338,13 @@ def run():
     c.find('FindFirstUnusedColour.r').out = True
     c.find('FindFirstUnusedColour.g').out = True
     c.find('FindFirstUnusedColour.b').out = True
+    # The colour is not set when every colour is already used
+    c.find('FindFirstUnusedColour').setCppCode_sip("""\
+        r = g = b = 0;
+        Py_BEGIN_ALLOW_THREADS
+        sipCpp->FindFirstUnusedColour(&r, &g, &b, startR, startG, startB);
+        Py_END_ALLOW_THREADS
+        """)
 
     c.find('GetAlpha').findOverload('int x, int y').pyInt = True
     c.find('GetRed').pyInt = True
@@ -655,6 +662,13 @@ def run():
     c.find('FindFirstUnusedColour.r').out = True
     c.find('FindFirstUnusedColour.g').out = True
     c.find('FindFirstUnusedColour.b').out = True
+    # The colour is not set when every colour is already used
+    c.find('FindFirstUnusedColour').setCppCode_sip("""\
+        r = g = b = 0;
+        Py_BEGIN_ALLOW_THREADS
+        sipCpp->FindFirstUnusedColour(&r, &g, &b, startR, startG, startB);
+        Py_END_ALLOW_THREADS
+        """)
 
     c.addCppMethod('unsigned long', 'GetCount', '(unsigned long key)', isConst=True,
         briefDoc="Returns the pixel count for the given key, which can be made "
