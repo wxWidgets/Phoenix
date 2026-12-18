@@ -34,6 +34,10 @@ class IdManagerTest(wtc.WidgetTestCase):
         # because a reference to the ID is not being saved, so it will be
         # unreserved when the first widget is destroyed.
 
+        # wx only restricts the auto ID range when it manages IDs (or on MSW)
+        if wx.ID_AUTO_LOWEST != -32000:
+            self.skipTest('wxWidgets was built without wxUSE_AUTOID_MANAGEMENT')
+
         id = wx.Window.NewControlId()
         b = wx.Button(self.frame, id, 'button')
         b.Destroy()

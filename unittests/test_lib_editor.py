@@ -38,13 +38,18 @@ class lib_editor_Tests(wtc.WidgetTestCase):
         dc.SelectObject(wx.NullBitmap)
         img = bmp.ConvertToImage()
 
-        def colourAt(col):
-            x, y = int(ed.fw * (col + 0.1)), int(ed.fh * 0.1)
-            return wx.Colour(img.GetRed(x, y), img.GetGreen(x, y), img.GetBlue(x, y))
+        def mostlyColour(col, colour):
+            # The glyph covers part of the cell, and where depends on the font
+            rgb = colour.Get(includeAlpha=False)
+            pixels = [(x, y) for x in range(col * ed.fw, (col + 1) * ed.fw)
+                      for y in range(ed.fh)]
+            matching = sum(1 for x, y in pixels
+                           if (img.GetRed(x, y), img.GetGreen(x, y), img.GetBlue(x, y)) == rgb)
+            return matching > len(pixels) // 2
 
         # The cursor's cell is filled with the text colour.
-        self.assertEqual(colourAt(1), ed.fgColor)
-        self.assertEqual(colourAt(0), ed.bgColor)
+        self.assertTrue(mostlyColour(1, ed.fgColor))
+        self.assertTrue(mostlyColour(0, ed.bgColor))
 
     def test_lib_editorScrollToBottom(self):
         ed = editor.Editor(self.frame, -1, size=(300, 200))
