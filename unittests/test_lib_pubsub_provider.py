@@ -321,6 +321,27 @@ class lib_pubsub_Except(wtc.PubsubTestCase):
             with self.assertRaises(ImportError):
                 TopicDefnDeserialModule('lib_pubsub_no_such_module', [tmpdir])
 
+    def test_string_without_bytecode(self):
+        from wx.lib.pubsub.core.topicdefnprovider import TopicDefnDeserialString
+        provString = '''
+            class stringNoBytecodeRoot:
+                """Root topic"""
+            '''
+        oldCwd = os.getcwd()
+        oldDontWrite = sys.dont_write_bytecode
+        with tempfile.TemporaryDirectory() as tmpdir:
+            os.chdir(tmpdir)
+            sys.dont_write_bytecode = True
+            try:
+                deserial = TopicDefnDeserialString(provString)
+                topicName = deserial.getNextTopic().nameTuple
+                deserial.doneIter()
+                self.assertEqual([f for f in os.listdir(tmpdir) if f.endswith('.py')], [])
+            finally:
+                sys.dont_write_bytecode = oldDontWrite
+                os.chdir(oldCwd)
+        self.assertEqual(topicName, ('stringNoBytecodeRoot',))
+
 
 #---------------------------------------------------------------------------
 

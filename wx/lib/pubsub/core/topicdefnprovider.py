@@ -324,11 +324,11 @@ class TopicDefnDeserialString(ITopicDefnDeserializer):
         self.__modDeserial.doneIter()
         # remove the temporary module and its compiled version (*.pyc)
         os.remove(self.__filename)
-        try: # py3.2+ uses special folder/filename for .pyc files
-            from importlib.util import cache_from_source
-            os.remove(cache_from_source(self.__filename))
-        except ImportError:
-            os.remove(self.__filename + 'c')
+        # No .pyc is written when bytecode writing is disabled
+        try:
+            os.remove(importlib.util.cache_from_source(self.__filename))
+        except FileNotFoundError:
+            pass
 
     def resetIter(self):
         self.__modDeserial.resetIter()
