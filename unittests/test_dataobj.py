@@ -340,6 +340,77 @@ class DataObjTests(wtc.WidgetTestCase):
         self.assertEqual(do.HTML, data)
 
 
+    def test_GetAllFormatsSuper(self):
+        for base, args in [(wx.TextDataObject, ('text',)),
+                           (wx.CustomDataObject, ('my format',)),
+                           (wx.DataObjectComposite, ()),
+                           (wx.BitmapDataObject, ()),
+                           (wx.ImageDataObject, ()),
+                           (wx.URLDataObject, ()),
+                           (wx.FileDataObject, ()),
+                           (wx.HTMLDataObject, ())]:
+            calls = []
+
+            class MyDataObject(base):
+                def GetAllFormats(self, dir=wx.DataObject.Get):
+                    calls.append(dir)
+                    return super().GetAllFormats(dir)
+
+            expected = [f.GetType() for f in base(*args).GetAllFormats()]
+            formats = MyDataObject(*args).GetAllFormats()
+            self.assertEqual(calls, [wx.DataObject.Get], base.__name__)
+            self.assertEqual([f.GetType() for f in formats], expected, base.__name__)
+
+
+    def test_DataObjectSimpleSuper(self):
+        calls = []
+
+        class MyDataObject(wx.DataObjectSimple):
+            def __init__(self):
+                super().__init__(wx.DataFormat('my format'))
+                self.myData = b''
+
+            def GetDataHere(self, buf):
+                calls.append('GetDataHere')
+                return super().GetDataHere(buf)
+
+            def SetData(self, buf):
+                calls.append('SetData')
+                self.myData = bytes(buf)
+                return super().SetData(buf)
+
+        data = MyDataObject()
+        self.assertFalse(data.SetData(b'abc'))
+        self.assertEqual(data.myData, b'abc')
+        self.assertFalse(data.GetDataHere(bytearray(4)))
+        self.assertEqual(calls, ['SetData', 'GetDataHere'])
+
+
+    def test_DataObjectSetDataSuper(self):
+        calls = []
+
+        class MyDataObject(wx.DataObject):
+            def GetAllFormats(self, dir):
+                return [wx.DataFormat('my-format')]
+
+            def GetFormatCount(self, dir):
+                return 1
+
+            def GetDataSize(self, format):
+                return 0
+
+            def GetDataHere(self, format, buf):
+                return False
+
+            def SetData(self, format, buf):
+                calls.append(format.GetId())
+                return super().SetData(format, buf)
+
+        data = MyDataObject()
+        self.assertFalse(data.SetData(wx.DataFormat('my-format'), b'abc'))
+        self.assertEqual(calls, ['my-format'])
+
+
 
 #---------------------------------------------------------------------------
 

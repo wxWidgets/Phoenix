@@ -949,9 +949,10 @@ from .%s import *
                          (indent, method.name, method.argsString, self.annotate(method), cppSig))
         else:
             virtual = "virtual " if method.isVirtual else ""
-            stream.write('%s%s%s %s%s%s%s;\n' %
+            constMod = " const" if method.isConst else ""
+            stream.write('%s%s%s %s%s%s%s%s;\n' %
                          (indent, virtual, method.type, method.name, method.argsString,
-                          self.annotate(method), cppSig))
+                          constMod, self.annotate(method), cppSig))
         # write the docstring
         if  _needDocstring and not (method.isCtor or method.isDtor):
             self.generateDocstring(method, stream, indent)
@@ -970,7 +971,12 @@ from .%s import *
         if not (method.isCtor or method.isDtor):
             stream.write('%sPy_END_ALLOW_THREADS\n' % (indent+' '*4))
             stream.write('%sif (PyErr_Occurred()) sipIsErr = 1;\n' % (indent+' '*4))
-        stream.write('%s%%End\n\n' % indent)
+        stream.write('%s%%End\n' % indent)
+        if method.virtualCatcherCode:
+            stream.write('%s%%VirtualCatcherCode\n' % indent)
+            stream.write(nci(method.virtualCatcherCode, len(indent)+4))
+            stream.write('%s%%End\n' % indent)
+        stream.write('\n')
 
 
 
