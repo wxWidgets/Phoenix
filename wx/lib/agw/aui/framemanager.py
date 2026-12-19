@@ -5982,6 +5982,19 @@ class AuiManager(wx.EvtHandler):
                 else:
                     size = min(size, max_dock_x_size)
 
+                # nor more than the room left by the center pane's minimum
+                # size and the other docks across the frame, which also
+                # bounds dragging its sash.  See CalculateDockSizerLimits()
+                if dock.dock_direction in (AUI_DOCK_TOP, AUI_DOCK_RIGHT, AUI_DOCK_BOTTOM, AUI_DOCK_LEFT) and \
+                        tuple(cli_size) > tuple(wx.Size(20, 20)):
+                    sash_size = self._art.GetMetric(AUI_DOCKART_SASH_SIZE)
+                    room = (cli_size.y if dock.IsHorizontal() else cli_size.x) - sash_size - \
+                           self.GetOppositeDockTotalSize(docks, dock.dock_direction)
+                    for other in FindDocks(docks, dock.dock_direction, -1, -1):
+                        if other is not dock:
+                            room -= other.size + (0 if other.toolbar else sash_size)
+                    size = min(size, room)
+
                 # absolute minimum size for a dock is 10 pixels
                 if size < 10:
                     size = 10
@@ -6960,7 +6973,8 @@ class AuiManager(wx.EvtHandler):
                 if minSize > minSizeMax:
                     minSizeMax = minSize
 
-        result += minSizeMax
+        # the inner area keeps at least the 10 pixels a dock does
+        result += max(minSizeMax, 10)
 
         # Get opposite docks
         oppositeDocks = FindOppositeDocks(docks, direction)

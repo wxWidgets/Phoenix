@@ -31,6 +31,28 @@ class lib_agw_aui_Tests(wtc.WidgetTestCase):
                           .Bottom())
         self._mgr.Update()
 
+    def _addOverflowingDock(self, centerInfo):
+        self._mgr = aui.AuiManager(self.frame)
+        self._mgr.SetDockSizeConstraint(0.5, 0.5)
+        self.frame.SetClientSize((800, 600))
+        center = wx.Panel(self.frame)
+        self._mgr.AddPane(center, centerInfo)
+        self._mgr.AddPane(wx.Panel(self.frame), aui.AuiPaneInfo().Left().BestSize((380, -1)))
+        self._mgr.DoUpdate()
+        right = wx.Panel(self.frame)
+        self._mgr.AddPane(right, aui.AuiPaneInfo().Right().BestSize((400, -1)))
+        self._mgr.DoUpdate()
+        self.assertGreater(right.GetSize().width, 0)
+        return center
+
+    def test_lib_agw_auiNewDockLeavesCenterMinSize(self):
+        center = self._addOverflowingDock(aui.AuiPaneInfo().CenterPane().MinSize((300, -1)))
+        self.assertGreaterEqual(center.GetSize().width, 300)
+
+    def test_lib_agw_auiNewDockLeavesCenter10Pixels(self):
+        center = self._addOverflowingDock(aui.AuiPaneInfo().CenterPane())
+        self.assertGreaterEqual(center.GetSize().width, 10)
+
     def tearDown(self):
         self._mgr.UnInit()
 
