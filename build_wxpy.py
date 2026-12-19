@@ -90,13 +90,16 @@ wafSHA256 = 'd45bbd147d4d22c01ffb59ce6ea230b64c202a90d5447e7a53a2b440b86a42f3'
 
 doxygenCurrentVersion = '1.9.1'
 doxygenSHA256 = {
-    'darwin' : '01bc02017b83369a75d9f52c687217395c772382ee5e9157d0afbc2e2929ce5e',
-    'win32'  : '3ef1084566b8c9bf33706d47b974ad07ddb4d2e26037eb199ff406c62f4c693e',
-    'linux'  : '5b8171931bc2b83bb4d19ab1b9ffc423d82df6ebaedc053364ef9543fb6b82e8',
+    'darwin'       : '01bc02017b83369a75d9f52c687217395c772382ee5e9157d0afbc2e2929ce5e',
+    'win32'        : '3ef1084566b8c9bf33706d47b974ad07ddb4d2e26037eb199ff406c62f4c693e',
+    'linux-x86_64' : 'b3b6c6188018d1369843a55deb22a3e86c20e45919cefd8b405bdfffcf7eb8b0',
+    'linux-arm64'  : '40317ae225259eef94a9e2655f7f02b52df4b1dde4dd72720cc59c1f39e144c2',
 }
 
-# And the location where they can be downloaded from
+# And the locations where they can be downloaded from
 toolsURL = 'https://wxwidgets.github.io/wxPython-tools'
+doxygenURL = (f'https://github.com/wxWidgets/wxPython-tools/releases/download/'
+              f'doxygen-{doxygenCurrentVersion}')
 
 
 # MS Edge code and DLLs needed for the wxWEBVIEW_BACKEND_EDGE backend
@@ -571,9 +574,9 @@ def errorMsg(txt, cmdname, envvar):
     msg('ERROR: ' + txt)
     msg('       Set %s in the environment to use a local build of %s instead' % (envvar, cmdname))
 
-def downloadTool(cmd, cmdname, envvar):
+def downloadTool(cmd, cmdname, envvar, baseURL):
     msg('Not found.  Attempting to download...')
-    url = f"{toolsURL}/{os.path.basename(cmd)}.bz2"
+    url = f"{baseURL}/{os.path.basename(cmd)}.bz2"
 
     try:
         import requests
@@ -612,7 +615,8 @@ def downloadTool(cmd, cmdname, envvar):
 
     os.chmod(cmd, 0o755)
 
-def getTool(cmdName, version, SHA256, envVar, platformBinary, linuxBits=False):
+def getTool(cmdName, version, SHA256, envVar, platformBinary, baseURL=toolsURL,
+            linuxArch=False):
     # Check in the bin dir for the specified version of the tool command. If
     # it's not there then attempt to download it. Validity of the binary is
     # checked with an SHA256 hash.
@@ -622,7 +626,11 @@ def getTool(cmdName, version, SHA256, envVar, platformBinary, linuxBits=False):
 
     # setup
     if platformBinary:
-        platform = getToolsPlatformName(linuxBits)
+        platform = getToolsPlatformName(linuxArch)
+        if platform not in SHA256:
+            errorMsg('No %s %s binary is available for %s' % (cmdName, version, platform),
+                     cmdName, envVar)
+            sys.exit(1)
         ext = ''
         if platform == 'win32':
             ext = '.exe'
@@ -675,11 +683,11 @@ def getTool(cmdName, version, SHA256, envVar, platformBinary, linuxBits=False):
         # if we get this far then all is well, the cmd is good to go
         return cmd
 
-    downloadTool(cmd, cmdName, envVar)
+    downloadTool(cmd, cmdName, envVar, baseURL)
 
     # Recursive call so the SHA256 value will be double-checked on what was
     # just downloaded
-    return getTool(cmdName, version, SHA256, envVar, platformBinary, linuxBits)
+    return getTool(cmdName, version, SHA256, envVar, platformBinary, baseURL, linuxArch)
 
 
 # The download and SHA256 check only needs to happen once per run, cache the sip
@@ -696,7 +704,8 @@ _doxCmd = None
 def getDoxCmd():
     global _doxCmd
     if _doxCmd is None:
-        _doxCmd = getTool('doxygen', doxygenCurrentVersion, doxygenSHA256, 'DOXYGEN', True)
+        _doxCmd = getTool('doxygen', doxygenCurrentVersion, doxygenSHA256, 'DOXYGEN', True,
+                          doxygenURL, linuxArch=True)
     return _doxCmd
 
 
