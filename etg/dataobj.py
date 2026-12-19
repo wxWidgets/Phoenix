@@ -43,16 +43,9 @@ def addGetAllFormats(klass, pureVirtual=False):
 
     pyArgs = '(dir=Get)' if klass.name == 'wxDataObject' else '(dir=DataObject.Get)'
 
-    klass.addCppMethod('PyObject*', 'GetAllFormats', '(wxDataObject::Direction dir=wxDataObject::Get)',
-        cppSignature='void (wxDataFormat* formats, Direction dir)',
-        pyArgsString=pyArgs,
-        isVirtual=True,
-        isPureVirtual=pureVirtual,
-        isConst=True,
-        doc="""\
-            Returns a list of wx.DataFormat objects which this data object
-            supports transferring in the given direction.""",
-        body="""\
+    if pureVirtual:
+        addCppMethod = klass.addCppMethod
+        body = """\
             size_t count = self->GetFormatCount(dir);
             wxDataFormat* formats = new wxDataFormat[count];
             self->GetAllFormats(formats, dir);
@@ -65,7 +58,48 @@ def addGetAllFormats(klass, pureVirtual=False):
             }
             delete [] formats;
             return list;
-            """,
+            """
+    else:
+        # Like SIP's generated code for virtuals, make a non-virtual call when
+        # self is an instance of a Python subclass. Otherwise calling the base
+        # class GetAllFormats from an overridden GetAllFormats calls the
+        # override again.
+        addCppMethod = klass.addCppMethod_sip
+        body = f"""\
+            size_t count;
+            wxDataFormat* formats;
+            if (sipSelfWasArg) {{
+                count = sipCpp->::{klass.name}::GetFormatCount(dir);
+                formats = new wxDataFormat[count];
+                sipCpp->::{klass.name}::GetAllFormats(formats, dir);
+            }}
+            else {{
+                count = sipCpp->GetFormatCount(dir);
+                formats = new wxDataFormat[count];
+                sipCpp->GetAllFormats(formats, dir);
+            }}
+            {{
+                wxPyThreadBlocker blocker;
+                sipRes = PyList_New(count);
+                for (size_t i = 0; i < count; i++) {{
+                    wxDataFormat* format = new wxDataFormat(formats[i]);
+                    PyObject* obj = wxPyConstructObject((void*)format, wxT("wxDataFormat"), true);
+                    PyList_SET_ITEM(sipRes, i, obj); // PyList_SET_ITEM steals a reference
+                }}
+            }}
+            delete [] formats;
+            """
+
+    addCppMethod('PyObject*', 'GetAllFormats', '(wxDataObject::Direction dir=wxDataObject::Get)',
+        cppSignature='void (wxDataFormat* formats, Direction dir)',
+        pyArgsString=pyArgs,
+        isVirtual=True,
+        isPureVirtual=pureVirtual,
+        isConst=True,
+        doc="""\
+            Returns a list of wx.DataFormat objects which this data object
+            supports transferring in the given direction.""",
+        body=body,
 
         # This code will be used in the function that calls a Python implementation
         # of this method. So we need to translate between the real C++ signature
@@ -111,11 +145,15 @@ def addBaseVirtuals(c):
     # class then assume they want the one in DataObjectSimple without the
     # format arg, and make the base class version always call the C++
     # implementation instead of trying to call the Python method.
-    c.addCppMethod('bool', 'SetData', '(const wxDataFormat& format, wxPyBuffer* buf)',
+    c.addCppMethod_sip('bool', 'SetData', '(const wxDataFormat& format, wxPyBuffer* buf)',
         cppSignature='bool (const wxDataFormat& format, size_t len, const void* buf)',
         isVirtual=True,
         doc="",
-        body="return self->SetData(*format, buf->m_len, buf->m_ptr);",
+        body=f"""\
+            sipRes = sipSelfWasArg
+                ? sipCpp->::{c.name}::SetData(*format, buf->m_len, buf->m_ptr)
+                : sipCpp->SetData(*format, buf->m_len, buf->m_ptr);
+            """,
         virtualCatcherCode="""\
             {0}* self = static_cast<{0}*>(wxPyGetCppPtr(sipPySelf));
             sipRes = self->{0}::SetData(format, len, buf);
@@ -236,11 +274,15 @@ def run():
     # Replace the SetData method with an implementation that uses Python
     # buffer objects.
     c.find('SetData').ignore()
-    c.addCppMethod('bool', 'SetData', '(const wxDataFormat& format, wxPyBuffer* buf)',
+    c.addCppMethod_sip('bool', 'SetData', '(const wxDataFormat& format, wxPyBuffer* buf)',
         cppSignature='bool (const wxDataFormat& format, size_t len, const void* buf)',
         isVirtual=True,
         doc="Copies data from the provided buffer to this data object for the specified format.",
-        body="return self->SetData(*format, buf->m_len, buf->m_ptr);",
+        body="""\
+            sipRes = sipSelfWasArg
+                ? sipCpp->::wxDataObject::SetData(*format, buf->m_len, buf->m_ptr)
+                : sipCpp->SetData(*format, buf->m_len, buf->m_ptr);
+            """,
 
         # This code will be used in the function that calls a Python implementation
         # of this method.
@@ -266,15 +308,20 @@ def run():
     # that use buffer objects instead of void*, but this time we do not pass
     # a DataFormat object with it.
     c.find('GetDataHere').ignore()
-    c.addCppMethod('bool', 'GetDataHere', '(wxPyBuffer* buf)',
+    c.addCppMethod_sip('bool', 'GetDataHere', '(wxPyBuffer* buf)',
         cppSignature='bool (void* buf)',
         isVirtual=True,
         isConst=True,
         doc="Copies this data object's data bytes to the given buffer",
         body="""\
-            if (!buf->checkSize(self->GetDataSize()))
-                return false;
-            return self->GetDataHere(buf->m_ptr);
+            if (sipSelfWasArg) {
+                sipRes = buf->checkSize(sipCpp->::wxDataObjectSimple::GetDataSize())
+                         && sipCpp->::wxDataObjectSimple::GetDataHere(buf->m_ptr);
+            }
+            else {
+                sipRes = buf->checkSize(sipCpp->GetDataSize())
+                         && sipCpp->GetDataHere(buf->m_ptr);
+            }
             """,
         virtualCatcherCode="""\
             // Call self.GetDataSize() to find out how big the buffer should be
@@ -305,11 +352,15 @@ def run():
             """)
 
     c.find('SetData').ignore()
-    c.addCppMethod('bool', 'SetData', '(wxPyBuffer* buf)',
+    c.addCppMethod_sip('bool', 'SetData', '(wxPyBuffer* buf)',
         cppSignature='bool (size_t len, const void* buf)',
         isVirtual=True,
         doc="Copies data from the provided buffer to this data object.",
-        body="return self->SetData(buf->m_len, buf->m_ptr);",
+        body="""\
+            sipRes = sipSelfWasArg
+                ? sipCpp->::wxDataObjectSimple::SetData(buf->m_len, buf->m_ptr)
+                : sipCpp->SetData(buf->m_len, buf->m_ptr);
+            """,
         virtualCatcherCode="""\
             PyObject* buffer = wxPyMakeBuffer((void*)buf, len);
             PyObject *resObj = sipCallMethod(0,sipMethod,"S",buffer);

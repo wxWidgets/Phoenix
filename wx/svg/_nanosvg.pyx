@@ -368,7 +368,7 @@ cdef class SVGshape:
         """Stroke dash array (scaled)"""
         self._check_ptr()
         return [self._ptr.strokeDashArray[i]
-                for i in range(self._ptr.strokeDashCount)]
+                for i in range(<int>self._ptr.strokeDashCount)]
 
     @property
     def strokeLineJoin(self) -> SVGlineJoin:

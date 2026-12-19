@@ -54,7 +54,7 @@ void GreyOutImage(wxImage &img)
 {
     unsigned char *data = img.GetData();
     unsigned char r,g,b;
-    unsigned char mr,mg,mb;
+    unsigned char mr = 0, mg = 0, mb = 0;
     int i, tst;
     int len = img.GetHeight()*img.GetWidth()*3;
     if (img.HasMask())
