@@ -2,8 +2,7 @@
 # bundled in the wheel, so its users need to have them installed (see
 # repair_manylinux_wheel.py for the few libraries that are bundled).
 
-# glibc and the C++ runtime
-ld-linux-x86-64.so.2
+# glibc and the C++ runtime (glibc's dynamic loader is always allowed)
 libc.so.6
 libm.so.6
 libgcc_s.so.1
