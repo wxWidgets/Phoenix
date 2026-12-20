@@ -18,7 +18,7 @@ template<_TYPE_>
         if (!l)
             return 0;
 
-        for (int i = 0; i < sipCpp->size(); ++i) {
+        for (size_t i = 0; i < sipCpp->size(); ++i) {
             _TYPE_ *t = new _TYPE_(sipCpp->at(i));
             PyObject *tobj = sipConvertFromNewType(t, sipType__TYPE_,
                     sipTransferObj);

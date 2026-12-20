@@ -59,7 +59,7 @@ def run():
                       ('GetBgCol', 'wxColour')]:
         c.find(name).setCppCode_sip(
             'sipRes = new %s(sipCpp->GetData() ? sipCpp->%s() : %s());' % (typ, name, typ))
-    c.find('MergeFrom').setCppCode_sip('if (srcCell->GetData())\n    sipCpp->MergeFrom(*srcCell);')
+    c.find('MergeFrom').setCppCode_sip('if (srcCell->GetData()) {\n    sipCpp->MergeFrom(*srcCell);\n}')
 
 
     #---------------------------------------------------------
@@ -109,7 +109,9 @@ def run():
             const wxString& name = v.GetName();
             PyObject* pyStr = wx2PyString(name);
             PyObject* pyVal = wxPGVariant_out_helper(v);
-            int res = PyDict_SetItem( dict, pyStr, pyVal );
+            PyDict_SetItem(dict, pyStr, pyVal);
+            Py_DECREF(pyStr);
+            Py_DECREF(pyVal);
         }
         return dict;
         """)

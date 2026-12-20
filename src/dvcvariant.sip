@@ -124,8 +124,12 @@ PyObject* wxDVCVariant_out_helper(const wxVariant& value)
 
 
     %ConvertFromTypeCode
-         // no C++ --> Python convert needed yet...
-         return NULL;
+        PyObject* list = PyList_New(sipCpp->size());
+        if (!list)
+            return NULL;
+        for (size_t i = 0; i < sipCpp->size(); ++i)
+            PyList_SET_ITEM(list, i, wxDVCVariant_out_helper(sipCpp->at(i)));
+        return list;
     %End
 };
 

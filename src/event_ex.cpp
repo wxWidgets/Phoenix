@@ -38,7 +38,6 @@ void wxPyCallback::EventThunker(wxEvent& event) {
     PyObject*       result;
     PyObject*       arg;
     PyObject*       tuple;
-    bool            checkSkip = false;
 
     wxPyThreadBlocker blocker;
     wxString className = event.GetClassInfo()->GetClassName();

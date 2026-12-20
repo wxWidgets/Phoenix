@@ -63,7 +63,9 @@
     %End
 
     %ConvertFromTypeCode
-        Py_INCREF(Py_None); return Py_None;
+        if (sipCpp->GetStockId() != wxID_NONE)
+            return PyLong_FromLong(sipCpp->GetStockId());
+        return wx2PyString(sipCpp->GetAsString());
     %End
 
 };
