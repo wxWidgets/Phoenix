@@ -1036,12 +1036,13 @@ def getSOName(filename):
     return None
 
 
-def getToolsPlatformName(useLinuxBits=False):
+def getToolsPlatformName(useLinuxArch=False):
     name = sys.platform
     if name.startswith('linux'):
         name = 'linux'
-        if useLinuxBits:
-            name += platform.architecture()[0][:2]
+        if useLinuxArch:
+            arch = platform.machine()
+            name += '-' + {'aarch64': 'arm64'}.get(arch, arch)
     return name
 
 
