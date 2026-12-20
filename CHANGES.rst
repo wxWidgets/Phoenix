@@ -12,6 +12,20 @@ wxPython Changelog
 
 
 
+4.4.1
+------
+* (unreleased)
+
+PyPI:   https://pypi.python.org/pypi/wxPython/4.4.1
+Extras: https://github.com/wxWidgets/Phoenix/releases/tag/wxPython-4.4.1
+Pip:    ``pip install wxPython==4.4.1``
+
+New and improved in this release:
+* Publish arm64 (aarch64) Linux wheels on PyPI too. Like the x86_64 ones, they are manylinux_2_39 wheels that use the distribution's GTK 3 and other desktop libraries
+
+
+
+
 4.4.0
 ------
 * 14-Dec-2026

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Turn a wheel built on Ubuntu 24.04 into a manylinux_2_39 wheel.
+Turn a wheel built on Ubuntu 24.04 into a manylinux_2_39 wheel for the
+architecture it was built on.
 
 wxGTK has to use the system's GTK, GLib, X11 and Wayland libraries: when part
 of that stack is bundled in the wheel, wx crashes or hangs at startup on other
@@ -18,6 +19,7 @@ Usage: repair_manylinux_wheel.py WHEEL OUTDIR
 """
 
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -27,8 +29,10 @@ import zipfile
 from elftools.elf.dynamic import DynamicSection
 from elftools.elf.elffile import ELFFile
 
-PLATFORM = 'manylinux_2_39_x86_64'
+PLATFORM = f'manylinux_2_39_{platform.machine()}'
 GRAFT = re.compile(r'^lib(tiff|jpeg|jbig|deflate|Lerc|webp|webpdemux|webpdecoder|sharpyuv|pcre2-32)\.so')
+# glibc's dynamic loader, which is named differently on each architecture
+LOADER = re.compile(r'^ld-linux')
 SYSTEM_LIBS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                            'manylinux_required_system_libs.txt')
 
@@ -84,7 +88,7 @@ def main():
             direct |= needed(so) - ours
             deps |= resolved_deps(so, wxdir)
 
-    direct = {lib for lib in direct if not GRAFT.match(lib)}
+    direct = {lib for lib in direct if not GRAFT.match(lib) and not LOADER.match(lib)}
     expected = read_system_libs()
     new = sorted(direct - expected)
     if new:
