@@ -242,8 +242,10 @@ def getRoot(command, terminator=None):
     '.'. The terminator and anything after the terminator will be
     dropped."""
     command = command.split('\n')[-1]
-    if command.startswith(sys.ps2):
-        command = command[len(sys.ps2):]
+    # sys.ps2 is only defined by Python itself in interactive mode.
+    ps2 = str(getattr(sys, 'ps2', '... '))
+    if command.startswith(ps2):
+        command = command[len(ps2):]
     command = command.lstrip()
     command = rtrimTerminus(command, terminator)
     if terminator == '.':
