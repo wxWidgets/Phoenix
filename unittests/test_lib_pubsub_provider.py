@@ -91,14 +91,16 @@ class lib_pubsub_Except(wtc.PubsubTestCase):
                             pass
             """
 
-        with open('myTopicTree.py', 'w') as myTopicTree:
-            myTopicTree.write(dedent(provFile))
-        self.pub.addTopicDefnProvider('myTopicTree',
-                                      format=self.pub.TOPIC_TREE_FROM_MODULE)
-        import os
-        os.remove('myTopicTree.py')
-        if os.path.exists('myTopicTree.pyc'):
-            os.remove('myTopicTree.pyc')
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with open(os.path.join(tmpdir, 'myTopicTree.py'), 'w') as myTopicTree:
+                myTopicTree.write(dedent(provFile))
+            sys.path.insert(0, tmpdir)
+            try:
+                self.pub.addTopicDefnProvider('myTopicTree',
+                                              format=self.pub.TOPIC_TREE_FROM_MODULE)
+            finally:
+                sys.path.remove(tmpdir)
+                sys.modules.pop('myTopicTree', None)
 
         assert not self.pub.getDefaultTopicMgr().getTopic('rootTopic1.subtopic_2', okIfNone=True)
         # the following should create all topic tree since parent
@@ -131,7 +133,6 @@ class lib_pubsub_Except(wtc.PubsubTestCase):
         self.pub.exportTopicTreeSpec('newTopicTree')
         root2Defn = self.pub.exportTopicTreeSpec(rootTopic='rootTopic1')
 
-        import os
         os.remove('newTopicTree.py')
         if os.path.exists('newTopicTree.pyc'):
             os.remove('newTopicTree.pyc')
