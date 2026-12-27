@@ -828,7 +828,7 @@ class pypdfProcessor(object):
         style = wx.FONTSTYLE_NORMAL
         if pdfont.count('oblique') or pdfont.count('italic'):
             style = wx.FONTSTYLE_ITALIC
-        return wx.Font(max(1, size), family, style, weight, faceName=font)
+        return wx.Font(max(1, round(size)), family, style, weight, faceName=font)
 
     def DrawTextString(self, text):
         """
@@ -899,7 +899,7 @@ class pypdfProcessor(object):
                 style = wx.PENSTYLE_USER_DASH
             else:
                 style = wx.PENSTYLE_SOLID
-            cpen = wx.Pen(g.strokeRGB, g.lineWidth, style)
+            cpen = wx.Pen(g.strokeRGB, max(1, round(g.lineWidth)), style)
             cpen.SetCap(g.lineCapStyle)
             cpen.SetJoin(g.lineJoinStyle)
             if g.lineDashArray:
