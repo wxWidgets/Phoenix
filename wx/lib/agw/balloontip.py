@@ -1078,8 +1078,10 @@ class BalloonTip(object):
         """
 
         event.Skip()
-        # This is also sent when one of the target's children is destroyed
-        if event.GetEventObject() is not self._widget:
+        # This is also sent when one of the target's children is destroyed. When
+        # a top level target is destroyed directly, self._widget is already dead
+        # here and the event object is a new wrapper.
+        if self._widget and event.GetEventObject() is not self._widget:
             return
 
         # The timers belong to the target, so they must not fire once it's gone
@@ -1090,6 +1092,8 @@ class BalloonTip(object):
 
         if hasattr(self, "BalloonFrame"):
             if self.BalloonFrame:
+                self.BalloonFrame.Destroy()
+                # Unbinding fails if self._widget is already dead
                 try:
                     if isinstance(self._widget, wx.adv.TaskBarIcon):
                         self._widget.Unbind(wx.adv.EVT_TASKBAR_MOVE)
@@ -1099,8 +1103,6 @@ class BalloonTip(object):
                         self._widget.Unbind(wx.EVT_MOTION)
                         self._widget.Unbind(wx.EVT_LEAVE_WINDOW)
                         self._widget.Unbind(wx.EVT_ENTER_WINDOW)
-
-                    self.BalloonFrame.Destroy()
 
                 except:
                     pass
