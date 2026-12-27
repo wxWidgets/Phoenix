@@ -230,6 +230,8 @@ class ToasterBox(wx.Timer):
 
         """
 
+        wx.Timer.__init__(self)
+
         self._parent = parent
         self._sleeptime = 10
         self._pausetime = 1700
@@ -258,11 +260,26 @@ class ToasterBox(wx.Timer):
 
         if parent is not None:
             parent.Bind(wx.EVT_ICONIZE, lambda evt: [w.Hide() for w in winlist])
-            self._moveTimer = wx.Timer(parent, -1)
-            parent.Bind(wx.EVT_TIMER, self.OnMoveTimer, self._moveTimer)
+            parent.Bind(wx.EVT_WINDOW_DESTROY, self.OnParentDestroy)
+
+        timerOwner = parent if parent is not None else wx.GetApp()
+        self._moveTimer = wx.Timer(timerOwner)
+        timerOwner.Bind(wx.EVT_TIMER, self.OnMoveTimer, self._moveTimer)
 
         self._tb = ToasterBoxWindow(self._parent, self, self._tbstyle, self._windowstyle,
                                     self._closingstyle, scrollType=self._scrollType)
+
+    def OnParentDestroy(self, event):
+        """
+        Handles the ``wx.EVT_WINDOW_DESTROY`` event for the :class:`ToasterBox` parent.
+
+        :param `event`: a :class:`WindowDestroyEvent` event to be processed.
+        """
+
+        if not self._parent or event.GetEventObject() is self._parent:
+            self._moveTimer.Stop()
+        event.Skip()
+
 
     def SetPopupPosition(self, pos):
         """
@@ -760,7 +777,6 @@ class ToasterBoxWindow(wx.Frame):
             self._staticbitmap = None
 
         if self._windowstyle == TB_CAPTION:
-            self.Bind(wx.EVT_CLOSE, self.OnClose)
             self.SetTitle("")
 
         if scrollType == TB_SCR_TYPE_FADE and not self.CanSetTransparent():
@@ -781,23 +797,33 @@ class ToasterBoxWindow(wx.Frame):
 
         self._scrollTimer = wx.Timer(self, -1)
         self._alphaTimer = wx.Timer(self, -1)
+        self.showtime = wx.Timer(self, -1)
 
         self.Bind(wx.EVT_TIMER, self.OnScrollTimer, self._scrollTimer)
         self.Bind(wx.EVT_TIMER, self.AlphaCycle, self._alphaTimer)
+        self.Bind(wx.EVT_TIMER, self.NotifyTimer, self.showtime)
+        self.Bind(wx.EVT_WINDOW_DESTROY, self.OnDestroy)
 
         if not self._tbstyle & TB_COMPLEX:
             self.Bind(wx.EVT_PAINT, self.OnPaint)
             self.SetBackgroundStyle(wx.BG_STYLE_CUSTOM)
 
 
-    def OnClose(self, event):
+    def OnDestroy(self, event):
         """
-        Handles the ``wx.EVT_CLOSE`` event for :class:`ToasterBoxWindow`.
+        Handles the ``wx.EVT_WINDOW_DESTROY`` event for :class:`ToasterBoxWindow`.
 
-        :param `event`: a :class:`CloseEvent` event to be processed.
+        :param `event`: a :class:`WindowDestroyEvent` event to be processed.
         """
 
-        self.NotifyTimer(None)
+        # When a top level window is destroyed directly, self is already dead
+        # here and the event object is a new wrapper.
+        if not self or event.GetEventObject() is self:
+            # A timer still running after its owner is destroyed would crash.
+            for timer in (self._scrollTimer, self._alphaTimer, self.showtime):
+                timer.Stop()
+            if self in winlist:
+                winlist.remove(self)
         event.Skip()
 
 
@@ -984,10 +1010,7 @@ class ToasterBoxWindow(wx.Frame):
         self._direction = wx.UP
         self.SetupPositions()
         self.ScrollUp()
-        timerid = wx.NewIdRef()
-        self.showtime = wx.Timer(self, timerid)
         self.showtime.Start(self._pausetime)
-        self.Bind(wx.EVT_TIMER, self.NotifyTimer, id=timerid)
 
         return True
 
@@ -995,10 +1018,10 @@ class ToasterBoxWindow(wx.Frame):
     def NotifyTimer(self, event):
         """ Hides gradually the :class:`ToasterBoxWindow`. """
 
-        if self._scrollType != TB_SCR_TYPE_FADE:
-            self.showtime.Stop()
-            del self.showtime
+        if self._direction == wx.DOWN:
+            return
 
+        self.showtime.Stop()
         self._direction = wx.DOWN
         self.SetupPositions()
 
