@@ -195,6 +195,7 @@ class PieCtrlLegend(wx.Window):
         self._labelfont = wx.SystemSettings.GetFont(wx.SYS_DEFAULT_GUI_FONT)
         self._backcolour = wx.YELLOW
         self._backgroundDC = wx.MemoryDC()
+        self._lastcontent = None
         self._parent = parent
 
         self.Bind(wx.EVT_ERASE_BACKGROUND, lambda x: None)
@@ -224,17 +225,27 @@ class PieCtrlLegend(wx.Window):
         self._background = wx.Bitmap(max(1, w), max(1, h))
         self._backgroundDC.SelectObject(self._background)
 
+        self._backgroundDC.SetBackground(wx.Brush(self._backcolour))
+        self._backgroundDC.Clear()
+
         if self.IsTransparent():
 
             self._backgroundDC.Blit(0, 0, w, h, parentdc, self.GetPosition().x,
                                     self.GetPosition().y)
 
-        else:
+        # This is called each time the parent is painted, and with GTK
+        # refreshing the legend paints the parent again, so refreshing it
+        # unconditionally would never stop.
+        content = [(part.GetLabel(), part.GetColour().Get())
+                   for part in self._parent._series]
+        if self.IsTransparent():
+            self._backgroundDC.SelectObject(wx.NullBitmap)
+            content.append(bytes(self._background.ConvertToImage().GetData()))
+            self._backgroundDC.SelectObject(self._background)
 
-            self._backgroundDC.SetBackground(wx.Brush(self._backcolour))
-            self._backgroundDC.Clear()
-
-        self.Refresh()
+        if content != self._lastcontent:
+            self._lastcontent = content
+            self.Refresh()
 
 
     def SetHorizontalBorder(self, value):
