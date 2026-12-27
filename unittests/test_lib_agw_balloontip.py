@@ -76,6 +76,33 @@ class lib_agw_balloontip_Tests(wtc.WidgetTestCase):
         # The timer belongs to the destroyed target, so it must not fire
         self.assertFalse(tip.destroytime.IsRunning())
 
+    def test_lib_agw_balloontipFrameTargetDestroyed(self):
+        for showBalloon in (False, True):
+            with self.subTest(showBalloon=showBalloon):
+                tip = BT.BalloonTip(message='Hello wxPython', tipstyle=BT.BT_BUTTON)
+                tip.SetStartDelay(5000)
+                tip.SetEndDelay(5000)
+                target = wx.Frame(self.frame)
+                target.Show()
+                tip.SetTarget(target)
+                if showBalloon:
+                    tip.NotifyTimer(None)
+                    timer = tip.destroytime
+                    balloon = tip.BalloonFrame
+                else:
+                    tip.OnWidgetEnter(wx.MouseEvent(wx.wxEVT_ENTER_WINDOW))
+                    timer = tip.showtime
+                self.addCleanup(timer.Stop)
+                self.assertTrue(timer.IsRunning())
+                target.Destroy()
+                # Destroyed top level windows are only deleted by a real event loop
+                wx.CallLater(200, self.app.ExitMainLoop)
+                self.app.MainLoop()
+                self.assertFalse(target)
+                self.assertFalse(timer.IsRunning())
+                if showBalloon:
+                    self.assertFalse(balloon)
+
 #---------------------------------------------------------------------------
 
 if __name__ == '__main__':

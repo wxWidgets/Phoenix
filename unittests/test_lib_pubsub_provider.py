@@ -138,7 +138,6 @@ class lib_pubsub_Except(wtc.PubsubTestCase):
             os.remove('newTopicTree.pyc')
 
 
-    @unittest.skip("TODO: This test may need fixed after update from PyPubSub")
     def test2_import_export_no_change(self):
         #
         # Test that import/export/import does not change the import
@@ -239,11 +238,12 @@ class lib_pubsub_Except(wtc.PubsubTestCase):
         modDoc = provider.getTreeDoc()
         assert modDoc.startswith('\nTree docs, can be anything you')
         basepath = os.path.dirname(__file__)
-        self.pub.exportTopicTreeSpec(os.path.join(basepath,'lib_pubsub_provider_actual'),
-                                     rootTopic='test_import_export_no_change2',
-                                     moduleDoc=treeDoc)
-        with open(os.path.join(basepath,'lib_pubsub_provider_actual.py'), 'r') as f:
-            lines1 = f.readlines()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.pub.exportTopicTreeSpec(os.path.join(tmpdir, 'lib_pubsub_provider_actual'),
+                                         rootTopic='test_import_export_no_change2',
+                                         moduleDoc=treeDoc)
+            with open(os.path.join(tmpdir, 'lib_pubsub_provider_actual.py'), 'r') as f:
+                lines1 = f.readlines()
         with open(os.path.join(basepath,'lib_pubsub_provider_expect.py'), 'r') as f:
             lines2 = f.readlines()
         diffs = ndiff( lines1, lines2 )
