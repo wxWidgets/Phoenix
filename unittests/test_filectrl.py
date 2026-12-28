@@ -7,6 +7,14 @@ import os
 
 class filectrl_Tests(wtc.WidgetTestCase):
 
+    def _waitForSelection(self, fc):
+        # GTK selects the default file only once it has finished reading the
+        # folder in the background, which can take a while on a slow machine.
+        for _ in range(50):
+            self.waitFor(100)
+            if any(fc.GetFilenames()):
+                break
+
     def test_filectrl1(self):
         fc = wx.FileCtrl(self.frame)
 
@@ -37,7 +45,7 @@ class filectrl_Tests(wtc.WidgetTestCase):
                          defaultDirectory=os.path.dirname(__file__),
                          defaultFilename=os.path.basename(__file__),
                          style=wx.FC_OPEN)
-        self.waitFor(300)
+        self._waitForSelection(fc)
 
         self.assertEqual(fc.GetFilename(), os.path.basename(__file__))
         self.assertEqual(fc.GetPath(), os.path.abspath(__file__))
@@ -50,7 +58,7 @@ class filectrl_Tests(wtc.WidgetTestCase):
                          defaultDirectory=os.path.dirname(__file__),
                          defaultFilename=os.path.basename(__file__),
                          style=wx.FC_OPEN|wx.FC_MULTIPLE)
-        self.waitFor(300)
+        self._waitForSelection(fc)
 
         self.assertEqual(fc.GetFilenames(), [os.path.basename(__file__)])
         self.assertEqual(fc.GetPaths(), [os.path.abspath(__file__)])

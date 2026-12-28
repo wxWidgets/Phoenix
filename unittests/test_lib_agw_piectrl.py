@@ -51,6 +51,41 @@ class lib_agw_piectrl_Tests(wtc.WidgetTestCase):
         self.assertEqual(mypie.GetRotationAngle(), 0)
 
 
+    def test_lib_agw_piectrlLegendRefresh(self):
+        # With GTK refreshing the legend also paints its parent, so painting
+        # the parent must not refresh the legend if it hasn't changed.
+        dc = wx.MemoryDC(wx.Bitmap(200, 200))
+        # In the smaller size the legend doesn't fit in the PieCtrl
+        for size in ((200, 200), (60, 60)):
+            for transparent in (False, True):
+                with self.subTest(size=size, transparent=transparent):
+                    pie = PC.PieCtrl(self.frame, size=size)
+                    legend = pie.GetLegend()
+                    legend.SetTransparent(transparent)
+                    for label, value in (('Label 1', 300), ('Label 2', 200)):
+                        part = PC.PiePart(value, wx.Colour(200, 50, 50), label)
+                        pie._series.append(part)
+
+                    with mock.patch.object(legend, 'Refresh') as refresh:
+                        pie.Draw(dc)
+                        self.assertEqual(refresh.call_count, 1)
+                        pie.Draw(dc)
+                        self.assertEqual(refresh.call_count, 1)
+
+                        pie._series[0].SetLabel('Another label')
+                        pie.Draw(dc)
+                        self.assertEqual(refresh.call_count, 2)
+                        pie._series[0].SetColour(wx.Colour(50, 50, 200))
+                        pie.Draw(dc)
+                        self.assertEqual(refresh.call_count, 3)
+
+                        # The background is only visible if it's transparent
+                        pie.SetBackColour(wx.Colour(150, 200, 255))
+                        pie.Draw(dc)
+                        self.assertEqual(refresh.call_count,
+                                         4 if transparent else 3)
+
+
 #---------------------------------------------------------------------------
 
 if __name__ == '__main__':

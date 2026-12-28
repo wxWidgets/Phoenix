@@ -7,22 +7,28 @@ import wx.html2 as webview
 
 class webview_Tests(wtc.WidgetTestCase):
 
+    def _newWebView(self, *args):
+        try:
+            return webview.WebView.New(*args)
+        except NotImplementedError:
+            self.skipTest('wxWidgets was built without wxUSE_WEBVIEW')
+
     def _waitForEdgeWebViewInit(self):
         # avoid wxWidgets#26491: Edge init is async, crashes if torn down first
         if 'wxMSW' in wx.PlatformInfo:
             self.waitFor(5000)
 
     def test_webview1(self):
-        wv = webview.WebView.New()
+        wv = self._newWebView()
         wv.Create(self.frame)
         self._waitForEdgeWebViewInit()
 
     def test_webview2(self):
-        wv = webview.WebView.New(self.frame)
+        wv = self._newWebView(self.frame)
         self._waitForEdgeWebViewInit()
 
     def test_webview3(self):
-        wv = webview.WebView.New(self.frame)
+        wv = self._newWebView(self.frame)
         self.frame.SendSizeEvent()
         wv.LoadURL('file://' + __file__)
         while wv.IsBusy():
