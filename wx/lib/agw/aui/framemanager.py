@@ -5280,6 +5280,15 @@ class AuiManager(wx.EvtHandler):
         if not self._notebooks:
             self.DoUpdate()
 
+        # remove the toolbars of the minimized panes, MinimizePane creates them again
+        for pane in self._panes[:]:
+            toolbar = self.GetPane(pane.name + "_min")
+            if toolbar.name != pane.minimize_target and \
+               isinstance(toolbar.window, auibar.AuiToolBar) and \
+               toolbar.window.FindToolByUserData((ID_RESTORE_FRAME, pane.window)):
+                self.DetachPane(toolbar.window)
+                toolbar.window.Destroy()
+
         for pane in self._panes:
 
             # dock the notebook pages
@@ -5382,7 +5391,7 @@ class AuiManager(wx.EvtHandler):
                 pane.window.SetGripperVisible(True)
 
         for paneIndex, p in enumerate(self._panes):
-            if not p.IsNotebookControl():
+            if p.window:
                 if p.IsMinimized():
                     self.MinimizePane(p, False)
                 elif p.minimize_mode & AUI_MINIMIZE_POS_MASK == AUI_MINIMIZE_POS_TOOLBAR:

@@ -53,6 +53,48 @@ class lib_agw_aui_Tests(wtc.WidgetTestCase):
         center = self._addOverflowingDock(aui.AuiPaneInfo().CenterPane())
         self.assertGreaterEqual(center.GetSize().width, 10)
 
+    def _loadMinimized(self, name):
+        # https://github.com/wxWidgets/Phoenix/issues/2348
+        def load(perspective):
+            self._mgr.LoadPerspective(perspective, update=False)
+            self._mgr.DoUpdate()
+            return names()
+
+        def names():
+            return sorted(pane.name for pane in self._mgr.GetAllPanes())
+
+        normal = self._mgr.SavePerspective()
+        normalNames = names()
+        self._mgr.MinimizePane(self._mgr.GetPane(name))
+        self._mgr.DoUpdate()
+        minimized = self._mgr.SavePerspective()
+        minimizedNames = sorted(normalNames + [name + "_min"])
+
+        self.assertEqual(load(minimized), minimizedNames)
+        self.assertEqual(load(minimized), minimizedNames)
+        self.assertEqual(load(normal), normalNames)
+        self.assertEqual(load(minimized), minimizedNames)
+
+        self._mgr.RestoreMinimizedPane(self._mgr.GetPane(name + "_min"))
+        self.assertEqual(names(), normalNames)
+        self.assertTrue(self._mgr.GetPane(name).IsShown())
+
+    def test_lib_agw_auiLoadMinimizedPane(self):
+        self._mgr = aui.AuiManager(self.frame)
+        self._mgr.AddPane(wx.Panel(self.frame), aui.AuiPaneInfo().Name("center").CenterPane())
+        self._mgr.AddPane(wx.Panel(self.frame), aui.AuiPaneInfo().Name("left").Left())
+        self._mgr.DoUpdate()
+        self._loadMinimized("left")
+
+    def test_lib_agw_auiLoadMinimizedNotebook(self):
+        self._mgr = aui.AuiManager(self.frame)
+        self._mgr.AddPane(wx.Panel(self.frame), aui.AuiPaneInfo().Name("center").CenterPane())
+        self._mgr.AddPane(wx.Panel(self.frame), aui.AuiPaneInfo().Name("page1").Bottom())
+        self._mgr.AddPane(wx.Panel(self.frame), aui.AuiPaneInfo().Name("page2").Bottom(),
+                          target=self._mgr.GetPane("page1"))
+        self._mgr.DoUpdate()
+        self._loadMinimized("__notebook_0")
+
     def tearDown(self):
         self._mgr.UnInit()
 
