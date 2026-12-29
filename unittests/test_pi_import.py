@@ -1,5 +1,6 @@
 import unittest
 import ast
+import importlib.util
 import os
 import wx
 
@@ -12,6 +13,9 @@ PI_MODULES = [
 
 if 'wxMSW' in wx.PlatformInfo:
     PI_MODULES.append('msw')
+
+if importlib.util.find_spec('wx.html2') is None:
+    PI_MODULES.remove('html2')
 
 
 class PIImportTest(unittest.TestCase):
