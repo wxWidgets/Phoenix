@@ -1,7 +1,11 @@
 import unittest
 from unittests import wtc
 import wx
-import wx.html2 as webview
+try:
+    import wx.html2 as webview
+except ModuleNotFoundError:
+    # Linux distros may package it separately, or not at all on some architectures
+    raise unittest.SkipTest('wx.html2 is not installed')
 
 #---------------------------------------------------------------------------
 
