@@ -321,7 +321,7 @@ class ColourSelect(wx.lib.buttons.GenBitmapButton):
 
         if label:
             # Add a label to it
-            avg = functools.reduce(lambda a, b: a + b, self.colour.Get()) / 3
+            avg = functools.reduce(lambda a, b: a + b, self.colour.Get(includeAlpha=False)) / 3
             fcolour = avg > 128 and wx.BLACK or wx.WHITE
             dc.SetTextForeground(fcolour)
             dc.DrawLabel(label, (0,0, width-bdr, height-bdr),
